@@ -4,6 +4,7 @@
 #include "sorted_rack.h"
 
 #include <array>
+#include <iosfwd>
 #include <string>
 #include <vector>
 
@@ -32,6 +33,7 @@ struct SolveTrace {
 };
 
 SolveTrace trace_moves(const WordTable &words, const WordPatternTable &patterns, Board &board, SortedRack rack);
+void write_decisions_csv(std::ostream &out, const ViewDecisions &decisions);
 void trace_placements(uint8_t view_row, uint8_t start_column, const uint32_t *words, size_t count, bool accepted);
 
 #endif

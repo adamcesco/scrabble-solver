@@ -2,6 +2,7 @@
 #include "solver_board_snapshot.h"
 
 #include <algorithm>
+#include <ostream>
 #include <stdexcept>
 
 namespace {
@@ -44,4 +45,18 @@ SolveTrace trace_moves(const WordTable &words, const WordPatternTable &patterns,
         }
     }
     return {counts, std::move(recording.decisions)};
+}
+
+void write_decisions_csv(std::ostream &out, const ViewDecisions &decisions)
+{
+    out << "direction,row,column,word,accepted\n";
+    for (const auto &view : decisions) {
+        for (const auto &decision : view) {
+            const bool down = decision.direction == Direction::down;
+            const int row = down ? decision.start_column : decision.view_row;
+            const int column = down ? decision.view_row : decision.start_column;
+            out << (down ? "down" : "across") << ',' << row << ',' << column << ','
+                << decision.word << ',' << decision.accepted << '\n';
+        }
+    }
 }

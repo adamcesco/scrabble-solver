@@ -141,7 +141,7 @@ static void allows_window_ending_at_right_board_edge(void)
     assert(solve_with_dictionary(&board, "CAT\n", "C") == 1);
 }
 
-static void counts_moves_after_an_impossible_window()
+static void preserves_directional_counts_after_an_impossible_window()
 {
     auto words = load_dictionary(selective_anagram_dictionary().c_str());
     PerpendicularCheckTable lookup(words);
@@ -180,7 +180,7 @@ int main(void)
     run_test("rejects_windows_that_end_inside_existing_row_word", rejects_windows_that_end_inside_existing_row_word);
     run_test("allows_window_starting_at_left_board_edge", allows_window_starting_at_left_board_edge);
     run_test("allows_window_ending_at_right_board_edge", allows_window_ending_at_right_board_edge);
-    run_test("counts_moves_after_an_impossible_window", counts_moves_after_an_impossible_window);
+    run_test("preserves_directional_counts_after_an_impossible_window", preserves_directional_counts_after_an_impossible_window);
 
     return 0;
 }

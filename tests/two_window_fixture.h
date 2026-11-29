@@ -4,6 +4,7 @@
 #include "selective_anagram_fixture.h"
 #include "sorted_rack.h"
 #include "utils.h"
+#include "word_pattern_cache_fixture.h"
 
 #include <array>
 #include <utility>
@@ -26,12 +27,6 @@ inline std::array<WordPatternTable, 2> two_window_tables(const WordTable &words)
     assert(bc && bc->word_indices.count == 2);
     built.word_indices[bc->word_indices.start + 1] = built.word_indices[bc->word_indices.start];
 
-    char path[] = "/tmp/scrabble_selective_anagrams_XXXXXX";
-    int fd = mkstemp(path);
-    assert(fd >= 0 && close(fd) == 0);
-    assert(built.save(words, path));
-    auto loaded = WordPatternTable::load(words, path);
-    unlink(path);
-    assert(!loaded.is_empty());
+    auto loaded = reload_word_pattern_table(words, built);
     return {std::move(built), std::move(loaded)};
 }

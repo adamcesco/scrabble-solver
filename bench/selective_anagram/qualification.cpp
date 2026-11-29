@@ -23,16 +23,7 @@ static void qualify(const WordTable &words, const char *cache, const fs::path &i
         std::ofstream out;
         out.exceptions(std::ios::badbit | std::ios::failbit);
         out.open(output / board_file);
-        out << "direction,row,column,word,accepted\n";
-        for (const auto &view : trace.decisions) {
-            for (const auto &decision : view) {
-                const bool down = decision.direction == Direction::down;
-                const int row = down ? decision.start_column : decision.view_row;
-                const int column = down ? decision.view_row : decision.start_column;
-                out << (down ? "down" : "across") << ',' << row << ',' << column << ','
-                    << decision.word << ',' << decision.accepted << '\n';
-            }
-        }
+        write_decisions_csv(out, trace.decisions);
         out.close();
         std::cout << board_file << ',' << trace.counts.across << ',' << trace.counts.down << '\n';
     }

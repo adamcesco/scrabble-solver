@@ -3,9 +3,12 @@
 #include "perpendicular_fixtures.h"
 #include "solver_board_snapshot.h"
 #include "two_window_fixture.h"
+#include "word_pattern_cache_fixture.h"
 
 #include <algorithm>
 #include <cassert>
+#include <set>
+#include <sstream>
 #include <stdexcept>
 #include <utility>
 
@@ -94,14 +97,7 @@ static void repeated_rack_letters_survive_cache_round_trip()
     WordTable words = load_dictionary("FLEE\nFEEL\nEX\n");
     {
         auto built = WordPatternTable::from_words(words);
-        char cache[] = "/tmp/scrabble_repeated_rack_XXXXXX";
-        int fd = mkstemp(cache);
-        assert(fd >= 0);
-        close(fd);
-        assert(built.save(words, cache));
-        auto loaded = WordPatternTable::load(words, cache);
-        unlink(cache);
-        assert(!loaded.is_empty());
+        auto loaded = reload_word_pattern_table(words, built);
 
         auto board = board_at(0, 0, {"F.", ".X"});
         PerpendicularCheckTable lookup(words);
@@ -149,6 +145,24 @@ static void compare_duplicate_group_entries()
         }
     }
     words.destroy();
+}
+
+static void decision_csv_preserves_repeated_acceptances_and_rejections()
+{
+    const Decision accepted{Direction::across, 3, 0, "ACB", true};
+    const Decision rejected{Direction::down, 1, 0, "ACB", false};
+    const ViewDecisions decisions{{{accepted, accepted}, {rejected, rejected}}};
+    std::stringstream csv;
+    write_decisions_csv(csv, decisions);
+
+    std::string line;
+    std::getline(csv, line);
+    assert(line == "direction,row,column,word,accepted");
+    std::multiset<std::string> rows;
+    while (std::getline(csv, line)) rows.insert(line);
+    const std::multiset<std::string> expected{
+        "across,3,0,ACB,1", "across,3,0,ACB,1", "down,0,1,ACB,0", "down,0,1,ACB,0"};
+    assert(rows == expected);
 }
 
 static void compare_selective_anagram_windows()
@@ -283,6 +297,7 @@ int main()
     compare_rack_groups_and_ruled_out_windows();
     repeated_rack_letters_survive_cache_round_trip();
     compare_duplicate_group_entries();
+    decision_csv_preserves_repeated_acceptances_and_rejections();
     compare_selective_anagram_windows();
     one_tile_counts_in_both_directions_and_restores_the_board();
 }
