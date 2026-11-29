@@ -18,7 +18,7 @@ build/%.o: src/%.cpp
 
 build/tests/%.o: tests/%.cpp
 	@mkdir -p $(@D)
-	$(CXX) $(CXXFLAGS) -UNDEBUG -MMD -MP -c $< -o $@
+	$(CXX) $(CXXFLAGS) -Ibench/measurement_support -UNDEBUG -MMD -MP -c $< -o $@
 
 build/%_test: build/tests/%_test.o $(OBJECTS)
 	$(CXX) $(CXXFLAGS) -o $@ $^

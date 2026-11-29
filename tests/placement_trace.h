@@ -13,12 +13,6 @@ using Decision = std::tuple<bool, int, int, std::string, bool>;
 using Decisions = std::vector<Decision>;
 using ViewDecisions = std::array<Decisions, 2>;
 
-struct SolverBoardSnapshot {
-    Board original;
-    bool is_down(const Board &board) const;
-    void check(const Board &board) const;
-};
-
 struct SolveTrace {
     DirectionalCounts counts;
     ViewDecisions decisions;

@@ -1,5 +1,7 @@
 #include "solver.h"
 #include "perpendicular_checks.h"
+#include "solver_board_snapshot.h"
+#include "two_window_fixture.h"
 
 #include <assert.h>
 #include <string.h>
@@ -139,6 +141,26 @@ static void allows_window_ending_at_right_board_edge(void)
     assert(solve_with_dictionary(&board, "CAT\n", "C") == 1);
 }
 
+static void counts_moves_after_an_impossible_window()
+{
+    auto words = load_dictionary(selective_anagram_dictionary().c_str());
+    PerpendicularCheckTable lookup(words);
+    const SortedRack rack(two_window_rack);
+    for (const auto &patterns : two_window_tables(words)) {
+        auto board = two_window_board();
+        board.prepare_perpendicular_checks(lookup);
+        for (bool transposed : {false, true}) {
+            if (transposed) board.swap_views();
+            const SolverBoardSnapshot before{board};
+            const auto counts = count_moves(words, patterns, board, rack.tiles, rack.length);
+            before.check(board);
+            assert(counts.across == (transposed ? 24u : 30u));
+            assert(counts.down == (transposed ? 30u : 24u));
+        }
+    }
+    words.destroy();
+}
+
 static void run_test(const char *name, void (*test)(void))
 {
     setup();
@@ -158,6 +180,7 @@ int main(void)
     run_test("rejects_windows_that_end_inside_existing_row_word", rejects_windows_that_end_inside_existing_row_word);
     run_test("allows_window_starting_at_left_board_edge", allows_window_starting_at_left_board_edge);
     run_test("allows_window_ending_at_right_board_edge", allows_window_ending_at_right_board_edge);
+    run_test("counts_moves_after_an_impossible_window", counts_moves_after_an_impossible_window);
 
     return 0;
 }

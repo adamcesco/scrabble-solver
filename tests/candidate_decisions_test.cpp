@@ -1,8 +1,8 @@
 #include "placement_trace.h"
 #include "perpendicular_checks.h"
 #include "perpendicular_fixtures.h"
-#include "selective_anagram_fixture.h"
-#include "utils.h"
+#include "solver_board_snapshot.h"
+#include "two_window_fixture.h"
 
 #include <algorithm>
 #include <cassert>
@@ -154,28 +154,12 @@ static void compare_duplicate_group_entries()
 static void compare_selective_anagram_windows()
 {
     auto words = load_dictionary(selective_anagram_dictionary().c_str());
-    auto built = WordPatternTable::from_words(words);
-    // Supply a repeated dictionary ID, including in the v3 payload.
-    const auto *pattern = built.get({put_byte_128('A', 0, BOARD_SIZE), 1, 3});
-    assert(pattern);
-    const auto *bc = built.get_anagram(*pattern, SortedRack("BC").tiles);
-    assert(bc && bc->word_indices.count == 2);
-    built.word_indices[bc->word_indices.start + 1] = built.word_indices[bc->word_indices.start];
-
-    char path[] = "/tmp/scrabble_selective_anagrams_XXXXXX";
-    int fd = mkstemp(path);
-    assert(fd >= 0 && close(fd) == 0);
-    assert(built.save(words, path));
-    auto loaded = WordPatternTable::load(words, path);
-    unlink(path);
-    assert(!loaded.is_empty());
-
-    for (auto *table : {&built, &loaded}) {
-        PositionFixture fixture{words, std::move(*table)};
+    for (auto &table : two_window_tables(words)) {
+        PositionFixture fixture{words, std::move(table)};
         for (bool down : {false, true}) {
-            auto board = board_at(0, 0, {"..X", "A..", "...", "A.."});
+            auto board = two_window_board();
             if (down) board.swap_views();
-            const auto decisions = fixture.decisions(board, "AABCI");
+            const auto decisions = fixture.decisions(board, two_window_rack);
             // X above the final gap rules out the first A.. window. The next accepts
             // every matching ID, including two copies of ACB and the displaced BI key.
             for (int row : {1, 3}) {
