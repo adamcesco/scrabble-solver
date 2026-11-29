@@ -192,7 +192,7 @@ def measure(data, reference, directory, baseline, production, cpu):
                         cases_sha256=MANIFEST_SHA256, dictionary_sha256=DICT_SHA256,
                         shuffle_seed=15, warmup_rounds=2, repetitions=REPETITIONS,
                         bootstrap_draws=DRAWS, bootstrap_seed=SEED)
-        # All full-table users hold this same lock until their workers have exited.
+        # Other timing measurements wait here until this run's workers exit.
         with open("/tmp/selective-anagram-full-run.lock", "a") as lock:
             print("Waiting for the shared full-run lock", file=sys.stderr, flush=True)
             fcntl.flock(lock, fcntl.LOCK_EX)
