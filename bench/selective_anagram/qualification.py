@@ -12,7 +12,7 @@ from bench.measurement_support.benchmark_inputs import sha256
 
 from bench.measurement_support.revision_build import build_worker, git
 
-from .reference import CACHE, COHORTS, DICTIONARY, REVISION, ROOT, check_decisions
+from .reference import CACHE, COHORTS, DICTIONARY, REVISION, ROOT
 
 
 REFERENCE_ARCHIVE = ROOT / "bench/results/selective-anagram/reference.tar.gz"
@@ -39,7 +39,7 @@ def compare_direction(label, reference, production, archived_accepted, returned_
                                    f"{'accepted' if accepted else 'rejected'}")
         raise ValueError(f"{label}: {', '.join(differences)}")
 
-    accepted = sum(copies for (_, _, _, is_accepted), copies in production.items() if is_accepted)
+    accepted = sum(copies for (_, _, _, is_accepted), copies in reference.items() if is_accepted)
     if archived_accepted != accepted or returned_accepted != accepted:
         raise ValueError(f"{label}: returned {returned_accepted}, trace accepted {accepted}, "
                          f"archive accepted {archived_accepted}")
@@ -66,7 +66,6 @@ def verify_reference(reference, data):
             raise ValueError(f"{case['case']}: board differs from reference")
         for field in ("across", "down", "across_candidates", "down_candidates"):
             case[field] = int(case[field])
-    check_decisions(reference, cases)
     return cases, provenance
 
 
@@ -79,19 +78,31 @@ def compare_cases(cases, reference, actual):
         raise ValueError(f"incorrect board count records: missing {expected - counts.keys()}, "
                          f"extra {counts.keys() - expected}, repeated {len(rows) - len(counts)}")
 
+    totals = {cohort: Counter() for cohort in COHORTS}
     for case in cases:
         board = case["board"]
         pinned = read_decisions(reference / "decisions" / board)
         captured = read_decisions(actual / board)
         for direction in ("across", "down"):
+            candidates = pinned[direction].total()
+            field = f"{direction}_candidates"
+            if candidates != case[field]:
+                raise ValueError(f"{case['case']}: {candidates} {field}, expected {case[field]}")
             returned = int(counts[board][direction])
             accepted = compare_direction(f"{case['cohort']} {case['case']} {direction}",
                                          pinned[direction], captured[direction], case[direction], returned)
+            totals[case["cohort"]].update(decisions=candidates, accepted=accepted)
             yield dict(cohort=case["cohort"], case=case["case"], stage=case["stage"], board=board,
-                       direction=direction, reference_decisions=pinned[direction].total(),
+                       direction=direction, reference_decisions=candidates,
                        production_decisions=captured[direction].total(), reference_accepted=case[direction],
                        production_accepted=accepted, returned_accepted=returned, multiset="match",
                        normal_board_restored=True, perpendicular_board_restored=True)
+
+    for cohort, counts in totals.items():
+        decisions, accepted = counts["decisions"], counts["accepted"]
+        if (decisions, accepted) != COHORTS[cohort][1:]:
+            raise ValueError(f"{cohort}: {decisions} decisions, {accepted} accepted differ from archive")
+        print(f"{cohort}: {decisions} decisions, {accepted} accepted")
 
 
 def qualify(data, output, revision):

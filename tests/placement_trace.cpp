@@ -15,12 +15,13 @@ struct Recording {
 thread_local Recording *active;
 }
 
-void trace_placements(uint8_t row, uint8_t start, const uint32_t *ids, size_t size, bool accepted)
+void trace_placements(uint8_t view_row, uint8_t start_column, const uint32_t *ids, size_t size, bool accepted)
 {
     if (!active) return;
     const bool down = active->snapshot.is_down(active->board);
+    const auto direction = down ? Direction::down : Direction::across;
     for (size_t i = 0; i < size; ++i) {
-        active->decisions[down].emplace_back(down, row, start, active->words.words[ids[i]], accepted);
+        active->decisions[down].push_back({direction, view_row, start_column, active->words.words[ids[i]], accepted});
     }
 }
 
@@ -37,7 +38,7 @@ SolveTrace trace_moves(const WordTable &words, const WordPatternTable &patterns,
     for (bool down : {false, true}) {
         const auto &view = recording.decisions[down];
         const size_t accepted = std::count_if(view.begin(), view.end(),
-            [](const Decision &d) { return std::get<4>(d); });
+            [](const Decision &decision) { return decision.accepted; });
         if (accepted != (down ? counts.down : counts.across)) {
             throw std::runtime_error("directional count differs from accepted candidate decisions");
         }

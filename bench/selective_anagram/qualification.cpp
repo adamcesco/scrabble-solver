@@ -25,9 +25,12 @@ static void qualify(const WordTable &words, const char *cache, const fs::path &i
         out.open(output / board_file);
         out << "direction,row,column,word,accepted\n";
         for (const auto &view : trace.decisions) {
-            for (const auto &[down, row, start, word, accepted] : view) {
-                out << (down ? "down" : "across") << ',' << (down ? start : row) << ','
-                    << (down ? row : start) << ',' << word << ',' << accepted << '\n';
+            for (const auto &decision : view) {
+                const bool down = decision.direction == Direction::down;
+                const int row = down ? decision.start_column : decision.view_row;
+                const int column = down ? decision.view_row : decision.start_column;
+                out << (down ? "down" : "across") << ',' << row << ',' << column << ','
+                    << decision.word << ',' << decision.accepted << '\n';
             }
         }
         out.close();

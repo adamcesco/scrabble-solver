@@ -5,11 +5,24 @@
 
 #include <array>
 #include <string>
-#include <tuple>
 #include <vector>
 
-// Coordinates are the row and start column in the direction being searched.
-using Decision = std::tuple<bool, int, int, std::string, bool>;
+enum class Direction { across, down };
+
+struct Decision {
+    Direction direction;
+    int view_row;
+    int start_column;
+    std::string word;
+    bool accepted;
+
+    bool operator==(const Decision &other) const
+    {
+        return direction == other.direction && view_row == other.view_row && start_column == other.start_column &&
+               word == other.word && accepted == other.accepted;
+    }
+};
+
 using Decisions = std::vector<Decision>;
 using ViewDecisions = std::array<Decisions, 2>;
 
@@ -19,6 +32,6 @@ struct SolveTrace {
 };
 
 SolveTrace trace_moves(const WordTable &words, const WordPatternTable &patterns, Board &board, SortedRack rack);
-void trace_placements(uint8_t row, uint8_t start, const uint32_t *words, size_t count, bool accepted);
+void trace_placements(uint8_t view_row, uint8_t start_column, const uint32_t *words, size_t count, bool accepted);
 
 #endif
