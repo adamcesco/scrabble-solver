@@ -4,7 +4,9 @@ Run `make test` for the explicit board, rack, candidate-decision and cache fixtu
 
 ## Full dictionary
 
-The following commands use Python 3.10+, Linux, Clang and the supplied `data/` directory with its v3 cache. Set `work` to a fresh temporary directory. The qualifier checks the accepted and rejected candidate decisions on all 126 reference boards, both directional counts and restoration of each board. The cache check also builds and reloads a fresh full cache and reads it with the archived reader. Run these memory-intensive commands sequentially.
+The following commands use Python 3.10+, Linux, Clang and the supplied `data/` directory with its v3 cache. Set `work` to a fresh temporary directory. The qualifier checks the accepted and rejected candidate decisions on all 126 reference boards, both directional counts and restoration of each board. The cache check also builds and reloads a fresh full cache and reads it with the archived reader.
+
+Run the decision and cache qualifiers one at a time and schedule both outside timing runs to avoid competing for memory. Only `timing measure` acquires `/tmp/selective-anagram-full-run.lock`.
 
 ```sh
 work=$(mktemp -d)

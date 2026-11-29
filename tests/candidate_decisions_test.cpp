@@ -26,9 +26,9 @@ using WindowDecisions = std::vector<std::pair<std::string, bool>>;
 static WindowDecisions three_letter_window(const Decisions &decisions, int window_row)
 {
     WindowDecisions result;
-    for (const auto &[down, row, start, word, accepted] : decisions) {
-        if (row == window_row && start == 0 && word.size() == 3) {
-            result.emplace_back(word, accepted);
+    for (const auto &decision : decisions) {
+        if (decision.view_row == window_row && decision.start_column == 0 && decision.word.size() == 3) {
+            result.emplace_back(decision.word, decision.accepted);
         }
     }
     return result;
@@ -114,10 +114,10 @@ static void repeated_rack_letters_survive_cache_round_trip()
             assert(before.decisions == after.decisions);
 
             // FEEL forms EX next to the X in both directions. FLEE would form LX.
-            for (bool down : {false, true}) {
-                const auto &view = before.decisions[down];
-                for (const Decision &decision : {Decision{down, 0, 0, "FEEL", true},
-                                                 Decision{down, 0, 0, "FLEE", false}}) {
+            for (auto direction : {Direction::across, Direction::down}) {
+                const auto &view = before.decisions[direction == Direction::down];
+                for (const Decision &decision : {Decision{direction, 0, 0, "FEEL", true},
+                                                 Decision{direction, 0, 0, "FLEE", false}}) {
                     assert(std::count(view.begin(), view.end(), decision) == (letters == "EEL"));
                 }
             }
@@ -231,7 +231,8 @@ static void compare_gap_keys_at_the_board_edge()
         Board edge = board_at(0, BOARD_SIZE - 2, {"AS", "T."});
         auto [across, down] = fixture.decisions(edge, "AO");
         // TA and TO fill the same window. Only O forms a perpendicular word with S.
-        for (const auto &key : {Decision{false, 1, 13, "TA", false}, Decision{false, 1, 13, "TO", true}}) {
+        for (const auto &key : {Decision{Direction::across, 1, 13, "TA", false},
+                                Decision{Direction::across, 1, 13, "TO", true}}) {
             assert(std::count(across.begin(), across.end(), key) == 1);
         }
         Board board = board_at(1, 0, {".A.", ".TO"});
@@ -265,7 +266,7 @@ static void compare_each_gap_in_short_words()
                 Board board = board_at(0, start + gap, {"Q"});
                 auto decisions = fixture.decisions(board, letters);
                 for (const auto &word : candidates) {
-                    const Decision expected{false, 1, start, word, word[gap] == 'A'};
+                    const Decision expected{Direction::across, 1, start, word, word[gap] == 'A'};
                     assert(std::count(decisions[0].begin(), decisions[0].end(), expected) == 1);
                 }
             }

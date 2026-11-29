@@ -3,6 +3,7 @@
 from collections import Counter
 import csv
 import json
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -114,6 +115,26 @@ class ArchivedDecisionTest(unittest.TestCase):
             with self.subTest(totals=totals):
                 with self.assertRaisesRegex(ValueError, r"fixture.*3 decisions, 2 accepted"):
                     self.compare(totals)
+
+
+class QualificationWorkerTest(unittest.TestCase):
+    def test_writes_normal_board_starting_squares_for_both_directions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            output = root / "decisions"
+            output.mkdir()
+            rows = ["." * 15] * 15
+            rows[4] = ".......AL......"
+            rows[5] = ".......S......."
+            (root / "board.csv").write_text("".join(",".join(row) + "\n" for row in rows))
+            dictionary = root / "words.txt"
+            dictionary.write_text("AL\nAS\nLT\nST\nSX\n")
+            subprocess.run(["build/qualification_worker", dictionary, "-", root, output],
+                           input="board.csv TX\n", text=True, capture_output=True, check=True)
+            decisions = read_decisions(output / "board.csv")
+
+        self.assertEqual(decisions, {"across": Counter({(5, 7, "ST", True): 1, (5, 7, "SX", False): 1}),
+                                     "down": Counter({(4, 8, "LT", True): 1})})
 
 
 class PairedTimingTest(unittest.TestCase):
