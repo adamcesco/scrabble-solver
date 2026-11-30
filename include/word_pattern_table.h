@@ -33,6 +33,8 @@ typedef std::vector<WordPattern> WordPatternBucket;
 typedef std::vector<WordPatternBucket> WordPatternBucketsByMask;
 
 struct WordPatternTable {
+    enum class Visit { Continue, Stop };
+
     std::vector<WordPatternBucketsByMask> buckets_by_length;
     std::vector<WordPatternAnagramGroup> anagram_groups;
     std::vector<uint32_t> word_indices;
@@ -51,6 +53,13 @@ struct WordPatternTable {
 
     // Unsafe unless entry belongs to this table.
     const WordPatternAnagramGroup *get_anagram(const WordPattern &entry, uint64_t anagram) const;
+
+    // Pass a pattern from this table and distinct rack subset keys in ascending packed order.
+    // Visit each matching group in that order, borrowing its word IDs in stored order.
+    // Visit::Stop ends this call immediately.
+    template <typename Visitor>
+    void visit_matching_groups(const WordPattern &pattern, const uint64_t *subsets, uint8_t subset_count,
+                               Visitor &&visit) const;
 
     // Unsafe unless entry belongs to this table, offset is in range, and words is the source dictionary.
     const char *word_at(const WordTable &words, const WordPatternAnagramGroup &entry, size_t offset) const;
@@ -125,6 +134,38 @@ inline const WordPatternAnagramGroup *WordPatternTable::get_anagram(const WordPa
     }
 
     return &*iter;
+}
+
+template <typename Visitor>
+void WordPatternTable::visit_matching_groups(const WordPattern &pattern, const uint64_t *subsets,
+                                            uint8_t subset_count, Visitor &&visit) const
+{
+    auto visit_group = [&](const WordPatternAnagramGroup &group) {
+        return visit(word_indices.data() + group.word_indices.start, group.word_indices.count);
+    };
+    const auto range = pattern.anagrams;
+    if (range.count > 4u * subset_count) {
+        for (uint8_t i = 0; i < subset_count; ++i) {
+            const auto *group = get_anagram(pattern, subsets[i]);
+            if (group && visit_group(*group) == Visit::Stop) return;
+        }
+        return;
+    }
+
+    const auto *group = anagram_groups.data() + range.start;
+    const auto *end = group + range.count;
+    uint8_t i = 0;
+    while (group != end && i < subset_count) {
+        if (group->rack_letters < subsets[i]) {
+            ++group;
+        } else if (subsets[i] < group->rack_letters) {
+            ++i;
+        } else {
+            if (visit_group(*group) == Visit::Stop) return;
+            ++group;
+            ++i;
+        }
+    }
 }
 
 inline const char *WordPatternTable::word_at(const WordTable &words, const WordPatternAnagramGroup &entry, size_t offset) const

@@ -63,19 +63,17 @@ size_t count_window(const WordTable &words, const WordPatternTable &patterns, co
 {
     size_t count = 0;
     std::optional<PerpendicularGaps> gaps;
-    auto count_group = [&](const WordPatternAnagramGroup &group) {
+    auto count_group = [&](const uint32_t *ids, size_t size) {
         if (!gaps) {
             gaps.emplace(board, row, window, neighbors, rack_letters);
         }
-        const uint32_t *ids = patterns.word_indices.data() + group.word_indices.start;
-        const size_t size = group.word_indices.count;
         if (gaps->impossible) {
             trace_placements(row, window.start, ids, size, false);
 #ifdef SCRABBLE_TRACE_PLACEMENTS
             // Qualification records the rejection of every remaining matching group.
-            return true;
+            return WordPatternTable::Visit::Continue;
 #else
-            return false;
+            return WordPatternTable::Visit::Stop;
 #endif
         }
         if (gaps->count == 0) {
@@ -88,31 +86,10 @@ size_t count_window(const WordTable &words, const WordPatternTable &patterns, co
                 trace_placements(row, window.start, ids + i, 1, accepted);
             }
         }
-        return true;
+        return WordPatternTable::Visit::Continue;
     };
 
-    const auto range = window.pattern->anagrams;
-    if (range.count > 4u * subset_count) {
-        for (uint8_t i = 0; i < subset_count; ++i) {
-            const auto *group = patterns.get_anagram(*window.pattern, subsets[i]);
-            if (group && !count_group(*group)) break;
-        }
-    } else {
-        const auto *group = patterns.anagram_groups.data() + range.start;
-        const auto *end = group + range.count;
-        uint8_t i = 0;
-        while (group != end && i < subset_count) {
-            if (group->rack_letters < subsets[i]) {
-                ++group;
-            } else if (subsets[i] < group->rack_letters) {
-                ++i;
-            } else {
-                if (!count_group(*group)) break;
-                ++group;
-                ++i;
-            }
-        }
-    }
+    patterns.visit_matching_groups(*window.pattern, subsets, subset_count, count_group);
     return count;
 }
 

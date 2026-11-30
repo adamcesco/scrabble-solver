@@ -3,6 +3,7 @@
 #include "utils.h"
 
 #include <assert.h>
+#include <iterator>
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
@@ -146,6 +147,35 @@ static void finds_every_group_in_a_large_pattern_before_and_after_v3_load()
         }
     }
     words.destroy();
+}
+
+static void visits_matching_groups_in_packed_order_and_stops()
+{
+    const uint64_t subsets[] = {packed_letters("BB"), packed_letters("AC"),
+                                packed_letters("BC"), packed_letters("GZ")};
+    const std::vector<std::vector<std::string>> expected{{"ABB"}, {"AAC"}, {"ACB", "ABC"}};
+    // The small A.. pattern uses the sorted merge. The larger pattern probes the index.
+    for (const auto &dictionary : {std::string("AAD\nACB\nABC\nABB\nAAC\n"), selective_anagram_dictionary()}) {
+        auto words = load_dictionary(dictionary.c_str());
+        auto table = WordPatternTable::from_words(words);
+        const auto *pattern = table.get(pattern_row_for_pattern("A  "));
+        assert(pattern);
+        for (bool stop_after_second : {false, true}) {
+            size_t visited = 0;
+            table.visit_matching_groups(*pattern, subsets, std::size(subsets), [&](const uint32_t *ids, size_t size) {
+                assert(visited < expected.size());
+                const auto &group = expected[visited++];
+                assert(size == group.size());
+                for (size_t i = 0; i < size; ++i) {
+                    assert(group[i] == words.words[ids[i]]);
+                }
+                if (stop_after_second && visited == 2) return WordPatternTable::Visit::Stop;
+                return WordPatternTable::Visit::Continue;
+            });
+            assert(visited == (stop_after_second ? 2 : expected.size()));
+        }
+        words.destroy();
+    }
 }
 
 static void enforces_exact_pattern_length(void)
@@ -399,6 +429,7 @@ static void run_test(const char *name, void (*test)(void))
 
 int main(void)
 {
+    run_test("visits_matching_groups_in_packed_order_and_stops", visits_matching_groups_in_packed_order_and_stops);
     run_test("finds_every_group_in_a_large_pattern_before_and_after_v3_load", finds_every_group_in_a_large_pattern_before_and_after_v3_load);
     run_test("rejects_v3_keys_with_data_outside_the_seven_rack_slots", rejects_v3_keys_with_data_outside_the_seven_rack_slots);
     run_test("returns_words_matching_fixed_position_wildcards_and_anagram_letters", returns_words_matching_fixed_position_wildcards_and_anagram_letters);
