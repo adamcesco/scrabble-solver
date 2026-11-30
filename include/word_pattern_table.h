@@ -145,7 +145,7 @@ void WordPatternTable::visit_matching_groups(const WordPattern &pattern, const u
     };
     const auto range = pattern.anagrams;
     if (range.count > 4u * subset_count) {
-        for (uint8_t i = 0; i < subset_count; ++i) {
+        for (size_t i = 0; i < subset_count; ++i) {
             const auto *group = get_anagram(pattern, subsets[i]);
             if (group && visit_group(*group) == Visit::Stop) return;
         }
@@ -154,7 +154,7 @@ void WordPatternTable::visit_matching_groups(const WordPattern &pattern, const u
 
     const auto *group = anagram_groups.data() + range.start;
     const auto *end = group + range.count;
-    uint8_t i = 0;
+    size_t i = 0;
     while (group != end && i < subset_count) {
         if (group->rack_letters < subsets[i]) {
             ++group;
