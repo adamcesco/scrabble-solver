@@ -8,13 +8,13 @@ namespace {
 thread_local ViewDecisions *active;
 }
 
-void trace_placements(const WordTable &words, bool down, uint8_t view_row, uint8_t start_column,
+void trace_placements(const WordTable &words, Direction direction, uint8_t view_row, uint8_t start_column,
                       const uint32_t *ids, size_t size, bool accepted)
 {
     if (!active) return;
-    const auto direction = down ? Direction::down : Direction::across;
+    auto &view = (*active)[static_cast<size_t>(direction)];
     for (size_t i = 0; i < size; ++i) {
-        (*active)[down].push_back({direction, view_row, start_column, words.words[ids[i]], accepted});
+        view.push_back({direction, view_row, start_column, words.words[ids[i]], accepted});
     }
 }
 

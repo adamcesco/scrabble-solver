@@ -6,6 +6,8 @@
 
 #include <array>
 
+enum class Direction { across, down };
+
 struct DirectionalCounts {
     size_t across;
     size_t down;
@@ -24,6 +26,8 @@ public:
     // table must stay alive and unchanged while the position is used.
     PreparedPosition(Board board, const WordTable &dictionary, const WordPatternTable &patterns,
                      const PerpendicularCheckTable &checks);
+    PreparedPosition(Board, const WordTable &&, const WordPatternTable &, const PerpendicularCheckTable &) = delete;
+    PreparedPosition(Board, const WordTable &, const WordPatternTable &&, const PerpendicularCheckTable &) = delete;
 
 private:
     struct PreparedRow {

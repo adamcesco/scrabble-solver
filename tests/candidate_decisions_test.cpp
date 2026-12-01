@@ -207,7 +207,7 @@ static void compare_selective_anagram_windows()
     words.destroy();
 }
 
-static void one_tile_counts_in_both_directions_and_restores_the_board()
+static void one_tile_counts_in_both_directions()
 {
     WordTable words = load_dictionary("AS\nST\n");
     {
@@ -301,5 +301,5 @@ int main()
     compare_duplicate_group_entries();
     decision_csv_preserves_repeated_acceptances_and_rejections();
     compare_selective_anagram_windows();
-    one_tile_counts_in_both_directions_and_restores_the_board();
+    one_tile_counts_in_both_directions();
 }

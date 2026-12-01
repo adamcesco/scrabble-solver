@@ -9,7 +9,7 @@
 constexpr bool tracing_placements = true;
 #else
 constexpr bool tracing_placements = false;
-static inline void trace_placements(const WordTable &, bool, uint8_t, uint8_t, const uint32_t *, size_t, bool) {}
+static inline void trace_placements(const WordTable &, Direction, uint8_t, uint8_t, const uint32_t *, size_t, bool) {}
 #endif
 
 namespace {
@@ -65,7 +65,7 @@ struct PerpendicularGaps {
 };
 
 size_t count_window(const WordTable &words, const WordPatternTable &patterns, const RowCrossings &crossings,
-                    bool down, uint8_t row, const PreparedWindow &window,
+                    Direction direction, uint8_t row, const PreparedWindow &window,
                     const uint64_t *subsets, uint8_t subset_count)
 {
     size_t count = 0;
@@ -73,7 +73,7 @@ size_t count_window(const WordTable &words, const WordPatternTable &patterns, co
     auto count_group = [&](const uint32_t *ids, size_t size) {
         if (tracing_placements && (window.span & crossings.blocked)) {
             // Qualification records every candidate in a window skipped by the release solver.
-            trace_placements(words, down, row, window.start, ids, size, false);
+            trace_placements(words, direction, row, window.start, ids, size, false);
             return WordPatternTable::Visit::Continue;
         }
         if (!gaps) {
@@ -81,12 +81,12 @@ size_t count_window(const WordTable &words, const WordPatternTable &patterns, co
         }
         if (gaps->count == 0) {
             count += size;
-            trace_placements(words, down, row, window.start, ids, size, true);
+            trace_placements(words, direction, row, window.start, ids, size, true);
         } else {
             for (size_t i = 0; i < size; ++i) {
                 const bool accepted = gaps->accepts(words.words[ids[i]]);
                 count += accepted;
-                trace_placements(words, down, row, window.start, ids + i, 1, accepted);
+                trace_placements(words, direction, row, window.start, ids + i, 1, accepted);
             }
         }
         return WordPatternTable::Visit::Continue;
@@ -129,10 +129,10 @@ DirectionalCounts count_moves(const PreparedPosition &position, SortedRack rack)
         letters |= 1u << (get_byte_64(rack.tiles, i) - 'A');
     }
 
-    auto count_direction = [&](bool down) {
+    auto count_direction = [&](Direction direction) {
         size_t count = 0;
         for (uint8_t row = 0; row < BOARD_SIZE; ++row) {
-            const auto &prepared = position.views[down][row];
+            const auto &prepared = position.views[static_cast<size_t>(direction)][row];
             const RowCrossings crossings(prepared.crossing_columns, prepared.check_sets, letters);
             for (const auto &window : prepared.windows) {
                 const uint8_t empty = window.empty_count;
@@ -140,11 +140,11 @@ DirectionalCounts count_moves(const PreparedPosition &position, SortedRack rack)
                     (!tracing_placements && (window.span & crossings.blocked))) {
                     continue;
                 }
-                count += count_window(position.dictionary, position.patterns, crossings, down, row, window,
+                count += count_window(position.dictionary, position.patterns, crossings, direction, row, window,
                                       subsets.keys[empty], subsets.counts[empty]);
             }
         }
         return count;
     };
-    return {count_direction(false), count_direction(true)};
+    return {count_direction(Direction::across), count_direction(Direction::down)};
 }

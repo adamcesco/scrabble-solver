@@ -6,7 +6,13 @@
 #include <assert.h>
 #include <string.h>
 #include <stdio.h>
+#include <type_traits>
 #include <unistd.h>
+
+static_assert(!std::is_constructible_v<PreparedPosition, Board, const WordTable &, WordPatternTable &&,
+                                       const PerpendicularCheckTable &>);
+static_assert(!std::is_constructible_v<PreparedPosition, Board, WordTable &&, const WordPatternTable &,
+                                       const PerpendicularCheckTable &>);
 
 static char temp_dictionary_path[128];
 
@@ -149,9 +155,9 @@ static void preserves_directional_counts_after_an_impossible_window()
             if (transposed) board.swap_views();
             const SolverBoardSnapshot before{board};
             const PreparedPosition position(board, words, patterns, lookup);
-            for (const SortedRack &hand : {rack, SortedRack("Z"), rack}) {
-                const auto counts = count_moves(position, hand);
-                if (hand.length == 1) {
+            for (const SortedRack &candidate_rack : {rack, SortedRack("Z"), rack}) {
+                const auto counts = count_moves(position, candidate_rack);
+                if (candidate_rack.length == 1) {
                     assert(counts.across == 0 && counts.down == 0);
                 } else {
                     assert(counts.across == (transposed ? 24u : 30u));

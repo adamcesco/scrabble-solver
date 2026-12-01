@@ -29,6 +29,13 @@ def write_csv(path, fields, rows):
         writer.writerows(rows)
 
 
+def verify_counts(board, rack, expected, actual, observation):
+    differences = [f"{direction} expected {a}, got {b}"
+                   for direction, a, b in zip(("across", "down"), expected, actual) if a != b]
+    if differences:
+        raise ValueError(f"{board} rack {rack}, {observation}: " + ", ".join(differences))
+
+
 def measure_worker(worker, data, inputs, cases, racks, cpu, repetitions):
     request = [f"{len(racks)} {len(cases)} {repetitions}", *racks, *(c["board"] for c in cases)]
     output = subprocess.check_output(
@@ -43,8 +50,10 @@ def measure_worker(worker, data, inputs, cases, racks, cpu, repetitions):
             raise ValueError(f"bad observation for board {i}, repetition {rep}")
         for rack, across, down in zip(racks, values[::2], values[1::2], strict=True):
             key = cases[i]["case"], rack
-            if (across, down) != counts.setdefault(key, (across, down)):
-                raise ValueError(f"{key}: counts changed at repetition {rep}")
+            observed = across, down
+            previous = counts.setdefault(key, observed)
+            if observed != previous:
+                verify_counts(*key, previous, observed, f"repetition {rep}")
         if rep:
             batches.append((cases[i]["case"], rep, ns, faults))
     return counts, batches
@@ -90,8 +99,8 @@ def compare(data, destination, production, cpu, repetitions):
             for direction, a, b in zip(("across", "down"), baseline, prepared):
                 if a != b:
                     mismatches.append((name, rack, direction, a, b))
-        if counts["baseline"][name, case["rack"]] != (int(case["across"]), int(case["down"])):
-            raise ValueError(f"{name}: baseline differs from archived counts for its recorded rack")
+        verify_counts(name, case["rack"], (int(case["across"]), int(case["down"])),
+                      counts["baseline"][name, case["rack"]], "baseline compared with archive")
 
     write_csv(destination / "per-board.csv",
               "case board stage racks baseline_total_ms baseline_mean_us_per_rack prepared_total_ms prepared_mean_us_per_rack",

@@ -8,8 +8,6 @@
 #include <string>
 #include <vector>
 
-enum class Direction { across, down };
-
 struct Decision {
     Direction direction;
     int view_row;
@@ -34,7 +32,7 @@ struct SolveTrace {
 
 SolveTrace trace_moves(const PreparedPosition &position, SortedRack rack);
 void write_decisions_csv(std::ostream &out, const ViewDecisions &decisions);
-void trace_placements(const WordTable &words, bool down, uint8_t view_row, uint8_t start_column,
+void trace_placements(const WordTable &words, Direction direction, uint8_t view_row, uint8_t start_column,
                       const uint32_t *ids, size_t count, bool accepted);
 
 #endif
