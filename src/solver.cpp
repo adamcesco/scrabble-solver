@@ -6,15 +6,39 @@
 
 #ifdef SCRABBLE_TRACE_PLACEMENTS
 #include "placement_trace.h"
+constexpr bool tracing_placements = true;
 #else
+constexpr bool tracing_placements = false;
 static inline void trace_placements(uint8_t, uint8_t, const uint32_t *, size_t, bool) {}
 #endif
 
 namespace {
 struct MatchedWindow {
     uint8_t start;
-    uint8_t length;
+    uint16_t span;
     const WordPattern *pattern;
+};
+
+struct RowCrossings {
+    uint16_t blocked = 0;
+    uint16_t restricted = 0;
+    uint32_t allowed_letters[BOARD_SIZE];  // Set for columns in restricted.
+
+    RowCrossings(const Board &board, uint8_t row, uint32_t rack_letters)
+    {
+        uint16_t columns = row_neighbor_mask(board.rows, row) & ~board.rows[row].occupiedMask;
+        while (columns) {
+            const uint8_t col = __builtin_ctz(columns);
+            const uint32_t allowed = board.perpendicular_check_set(row, col) & rack_letters;
+            if (allowed == 0) {
+                blocked |= bit_at_u16(col);
+            } else if (allowed != rack_letters) {
+                restricted |= bit_at_u16(col);
+                allowed_letters[col] = allowed;
+            }
+            columns &= columns - 1u;
+        }
+    }
 };
 
 struct PerpendicularGaps {
@@ -24,23 +48,13 @@ struct PerpendicularGaps {
     };
     Gap gaps[MAX_RACK_TILES];
     uint8_t count = 0;
-    bool impossible = false;
 
-    PerpendicularGaps(const Board &board, uint8_t row, const MatchedWindow &window,
-                      uint16_t neighbors, uint32_t rack_letters)
+    PerpendicularGaps(const RowCrossings &crossings, const MatchedWindow &window)
     {
-        const uint16_t span = low_bit_mask_u16(window.length) << window.start;
-        uint16_t columns = span & ~board.rows[row].occupiedMask & neighbors;
+        uint16_t columns = window.span & crossings.restricted;
         while (columns) {
             const uint8_t col = __builtin_ctz(columns);
-            const uint32_t letters = board.perpendicular_check_set(row, col) & rack_letters;
-            if (letters == 0) {
-                impossible = true;
-                break;
-            }
-            if (letters != rack_letters) {
-                gaps[count++] = {static_cast<uint8_t>(col - window.start), letters};
-            }
+            gaps[count++] = {static_cast<uint8_t>(col - window.start), crossings.allowed_letters[col]};
             columns &= columns - 1u;
         }
     }
@@ -57,24 +71,20 @@ struct PerpendicularGaps {
     }
 };
 
-size_t count_window(const WordTable &words, const WordPatternTable &patterns, const Board &board,
-                    uint8_t row, const MatchedWindow &window, uint16_t neighbors, uint32_t rack_letters,
+size_t count_window(const WordTable &words, const WordPatternTable &patterns, const RowCrossings &crossings,
+                    uint8_t row, const MatchedWindow &window,
                     const uint64_t *subsets, uint8_t subset_count)
 {
     size_t count = 0;
     std::optional<PerpendicularGaps> gaps;
     auto count_group = [&](const uint32_t *ids, size_t size) {
-        if (!gaps) {
-            gaps.emplace(board, row, window, neighbors, rack_letters);
-        }
-        if (gaps->impossible) {
+        if (tracing_placements && (window.span & crossings.blocked)) {
+            // Qualification records every candidate in a window skipped by the release solver.
             trace_placements(row, window.start, ids, size, false);
-#ifdef SCRABBLE_TRACE_PLACEMENTS
-            // Qualification records the rejection of every remaining matching group.
             return WordPatternTable::Visit::Continue;
-#else
-            return WordPatternTable::Visit::Stop;
-#endif
+        }
+        if (!gaps) {
+            gaps.emplace(crossings, window);
         }
         if (gaps->count == 0) {
             count += size;
@@ -101,16 +111,21 @@ size_t count_direction(const WordTable &words, const WordPatternTable &patterns,
         // For a given start and number of empty squares there is at most one complete window.
         MatchedWindow windows[MAX_RACK_TILES + 1][BOARD_SIZE];
         uint8_t sizes[MAX_RACK_TILES + 1] = {};
-        const uint16_t neighbors = visit_row_windows(board.rows, row, rack_length,
+        const RowCrossings crossings(board, row, rack_letters);
+        visit_row_windows(board.rows, row, rack_length,
             [&](uint8_t start, const PatternRow &pattern, uint8_t empty) {
+                const uint16_t span = low_bit_mask_u16(pattern.length) << start;
+                if (!tracing_placements && (span & crossings.blocked)) {
+                    return;
+                }
                 if (const auto *match = patterns.get(pattern)) {
-                    windows[empty][sizes[empty]++] = {start, pattern.length, match};
+                    windows[empty][sizes[empty]++] = {start, span, match};
                 }
             });
         for (uint8_t empty = 1; empty <= rack_length; ++empty) {
             for (uint8_t i = 0; i < sizes[empty]; ++i) {
-                count += count_window(words, patterns, board, row, windows[empty][i], neighbors,
-                                      rack_letters, subsets.keys[empty], subsets.counts[empty]);
+                count += count_window(words, patterns, crossings, row, windows[empty][i],
+                                      subsets.keys[empty], subsets.counts[empty]);
             }
         }
     }
