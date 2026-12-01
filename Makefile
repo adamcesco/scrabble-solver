@@ -45,6 +45,7 @@ test: build/main $(TEST_BINS) build/qualification_worker
 	@set -e; for test in $(TEST_BINS); do ./$$test; done
 	python3 tests/cli_test.py
 	python3 -m bench.selective_anagram.qualification_test
+	python3 -m bench.post_move_solve.inputs_test
 	python3 tests/replay_game_test.py
 	python3 tests/sample_turns_test.py
 
