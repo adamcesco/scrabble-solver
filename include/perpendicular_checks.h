@@ -15,6 +15,9 @@ public:
     explicit PerpendicularCheckTable(const WordTable &dictionary);
     PerpendicularCheckTable(WordTable &&) = delete;
 
+    // Allowed letters in an empty square, given the row of the crossing word.
+    uint32_t letters_at_gap(const Row &row, uint8_t gap) const;
+
 private:
     friend struct Board;
 

@@ -13,6 +13,8 @@ static_assert(!std::is_constructible_v<PreparedPosition, Board, const WordTable 
                                        const PerpendicularCheckTable &>);
 static_assert(!std::is_constructible_v<PreparedPosition, Board, WordTable &&, const WordPatternTable &,
                                        const PerpendicularCheckTable &>);
+static_assert(!std::is_constructible_v<PreparedPosition, Board, const WordTable &, const WordPatternTable &,
+                                       PerpendicularCheckTable &&>);
 
 static char temp_dictionary_path[128];
 
@@ -170,6 +172,48 @@ static void preserves_directional_counts_after_an_impossible_window()
     words.destroy();
 }
 
+static void applies_tiles_through_an_existing_letter_and_solves_another_rack()
+{
+    auto words = load_dictionary("AT\nCAT\nCATS\nSCAT\nACT\nSAT\nAS\n");
+    const auto patterns = WordPatternTable::from_words(words);
+    const PerpendicularCheckTable checks(words);
+    PreparedPosition position(board_at(7, 7, {"A", "T"}), words, patterns, checks);
+    const PreparedPosition fresh(board_at(7, 6, {"CAT", ".T."}), words, patterns, checks);
+    const SortedRack rack("S");
+    const auto counts = apply_move_and_count(position, {{7, 6, 'C'}, {7, 8, 'T'}}, rack);
+    const auto expected = count_moves(fresh, rack);
+    assert(expected.across > 0 && expected.down > 0);
+    assert(counts.across == expected.across && counts.down == expected.down);
+    const SortedRack next_rack("ACT");
+    const auto next = count_moves(position, next_rack);
+    const auto next_expected = count_moves(fresh, next_rack);
+    assert(next.across == next_expected.across && next.down == next_expected.down);
+    words.destroy();
+}
+
+static void extending_cat_to_cats_changes_the_check_before_the_c()
+{
+    auto words = load_dictionary("AS\nCAT\nCATS\nSCAT\n");
+    const auto patterns = WordPatternTable::from_words(words);
+    const PerpendicularCheckTable checks(words);
+    const SortedRack rack("AS");  // S can form SCAT before the move. SCATS is absent.
+    auto before = board_at(7, 7, {"CAT"});
+    auto after = board_at(7, 7, {"CATS"});
+    for (bool transposed : {false, true}) {
+        if (transposed) {
+            before.swap_views();
+            after.swap_views();
+        }
+        PreparedPosition position(before, words, patterns, checks);
+        const PreparedPosition fresh(after, words, patterns, checks);
+        const PlacedTile s = transposed ? PlacedTile{10, 7, 'S'} : PlacedTile{7, 10, 'S'};
+        const auto counts = apply_move_and_count(position, {s}, rack);
+        const auto expected = count_moves(fresh, rack);
+        assert(counts.across == expected.across && counts.down == expected.down);
+    }
+    words.destroy();
+}
+
 static void run_test(const char *name, void (*test)(void))
 {
     setup();
@@ -190,6 +234,8 @@ int main(void)
     run_test("allows_window_starting_at_left_board_edge", allows_window_starting_at_left_board_edge);
     run_test("allows_window_ending_at_right_board_edge", allows_window_ending_at_right_board_edge);
     run_test("preserves_directional_counts_after_an_impossible_window", preserves_directional_counts_after_an_impossible_window);
+    run_test("applies_tiles_through_an_existing_letter_and_solves_another_rack", applies_tiles_through_an_existing_letter_and_solves_another_rack);
+    run_test("extending_cat_to_cats_changes_the_check_before_the_c", extending_cat_to_cats_changes_the_check_before_the_c);
 
     return 0;
 }

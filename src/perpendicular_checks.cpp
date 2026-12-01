@@ -88,6 +88,23 @@ uint32_t PerpendicularCheckTable::letters_for(uint32_t prefix, uint32_t suffix) 
     return found == letters_by_pair.end() ? 0 : found->second;
 }
 
+uint32_t PerpendicularCheckTable::letters_at_gap(const Row &row, uint8_t gap) const
+{
+    char tiles[BOARD_SIZE];
+    int start = gap, end = gap + 1;
+    while (start > 0 && (row.occupiedMask & (1u << (start - 1)))) {
+        --start;
+        tiles[start] = char(row.tiles >> row_tile_shift_at_col(start));
+    }
+    while (row.occupiedMask & (1u << end)) {
+        tiles[end] = char(row.tiles >> row_tile_shift_at_col(end));
+        ++end;
+    }
+    const auto prefix = start == gap ? absent_prefix : roles_for({tiles + start, size_t(gap - start)}).prefix;
+    const auto suffix = end == gap + 1 ? absent_suffix : roles_for({tiles + gap + 1, size_t(end - gap - 1)}).suffix;
+    return letters_for(prefix, suffix);
+}
+
 struct Board::RunStarts {
     const PerpendicularCheckTable &lookup;
     uint32_t prefixes[BOARD_SIZE][BOARD_SIZE] = {};
