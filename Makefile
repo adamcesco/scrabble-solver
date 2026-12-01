@@ -38,14 +38,26 @@ build/candidate_decisions_test: build/trace/candidate_decisions_test.o $(TRACE_O
 build/qualification_worker: build/trace/qualification.o $(TRACE_OBJECTS)
 	$(CXX) $(CXXFLAGS) -o $@ $^
 
-.SECONDARY:
--include $(wildcard build/*.d build/tests/*.d build/trace/*.d)
+build/post_move/solver.o: src/solver.cpp
+	@mkdir -p $(@D)
+	$(CXX) $(CXXFLAGS) -DSCRABBLE_TRACE_ROW_REBUILDS -MMD -MP -c $< -o $@
 
-test: build/main $(TEST_BINS) build/qualification_worker
+build/post_move/qualification.o: bench/post_move_solve/qualification.cpp
+	@mkdir -p $(@D)
+	$(CXX) $(CXXFLAGS) -MMD -MP -c $< -o $@
+
+build/post_move_qualification: build/post_move/qualification.o build/post_move/solver.o $(filter-out build/solver.o,$(OBJECTS))
+	$(CXX) $(CXXFLAGS) -o $@ $^
+
+.SECONDARY:
+-include $(wildcard build/*.d build/tests/*.d build/trace/*.d build/post_move/*.d)
+
+test: build/main $(TEST_BINS) build/qualification_worker build/post_move_qualification
 	@set -e; for test in $(TEST_BINS); do ./$$test; done
 	python3 tests/cli_test.py
 	python3 -m bench.selective_anagram.qualification_test
 	python3 -m bench.post_move_solve.inputs_test
+	python3 -m bench.post_move_solve.qualification_test
 	python3 tests/replay_game_test.py
 	python3 tests/sample_turns_test.py
 

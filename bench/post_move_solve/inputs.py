@@ -63,3 +63,15 @@ def materialize(directory):
                                 rack=rack, across=int(case["across"]), down=int(case["down"]),
                                 before=before_path, after=after_path, move=move))
     return records
+
+
+def worker_input(cases):
+    """Encode the case count and records for the qualification and timing workers."""
+    lines = [str(len(cases))]
+    for case in cases:
+        fields = [case["case"], case["before"], case["after"], case["rack"] or "-",
+                  case["across"], case["down"], len(case["move"])]
+        for row, col, letter in case["move"]:
+            fields.extend([row, col, letter])
+        lines.append(" ".join(map(str, fields)))
+    return "\n".join(lines) + "\n"
