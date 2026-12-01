@@ -42,7 +42,7 @@ The same position viewed with rows and columns exchanged. A column read top to b
 
 **Horizontal word window** (window)
 
-A span of at least two consecutive squares in a row of the normal board or the perpendicular board where filling one to seven empty squares could form a complete horizontal word connected to existing tiles. The board determines the window independently of the rack, with an empty square or the board edge just beyond each end.
+A span of at least two consecutive squares in a row of either board view, bounded by empty squares or board edges, where filling one to seven empty squares could form a complete horizontal word connected to existing tiles. The board alone determines its windows, so the `C..T` span in `.C..T.` is a window even for a one-tile rack.
 
 **Word pattern**
 

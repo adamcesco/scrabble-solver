@@ -1,4 +1,4 @@
-#include "sorted_rack.h"
+#include "solver.h"
 #include "perpendicular_checks.h"
 
 #include <chrono>
@@ -7,7 +7,7 @@
 #include <vector>
 
 struct Position {
-    Board board;
+    PreparedPosition position;
     SortedRack rack;
 };
 
@@ -32,18 +32,16 @@ int main(int argc, char **argv)
         std::string path, letters;
         if (!(std::cin >> path >> letters)) return 1;
         auto board = board_from_csv(path.c_str());
-        board.prepare_perpendicular_checks(checks);
-        positions.push_back({std::move(board), SortedRack(letters)});
+        positions.push_back({PreparedPosition(board, words, patterns, checks), SortedRack(letters)});
     }
     std::cout << "ready " << positions.size() << std::endl;
 
     using Clock = std::chrono::steady_clock;
     size_t i;
     while (std::cin >> i) {
-        auto &position = positions.at(i);
+        const auto &input = positions.at(i);
         const auto start = Clock::now();
-        const auto counts = count_moves(words, patterns, position.board,
-                                                          position.rack.tiles, position.rack.length);
+        const auto counts = count_moves(input.position, input.rack);
         const auto end = Clock::now();
         const auto ns = std::chrono::duration_cast<std::chrono::nanoseconds>(end - start).count();
         std::cout << i << ' ' << ns << ' ' << counts.across << ' ' << counts.down << std::endl;

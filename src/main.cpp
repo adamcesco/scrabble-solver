@@ -4,7 +4,6 @@
 
 #include <stdio.h>
 #include <time.h>
-#include <cstring>
 
 static void solve_board(const WordTable &dictionary, const char *board_file_path)
 {
@@ -17,12 +16,8 @@ static void solve_board(const WordTable &dictionary, const char *board_file_path
     
     // load board and rack
     Board board = board_from_csv(board_file_path);
-    board.prepare_perpendicular_checks(lookup);
-
-    const char * rack_cstring = "ABFHIKU";
-    uint64_t rack = 0;
-    uint8_t rack_length = (uint8_t)strlen(rack_cstring);
-    memcpy(&rack, rack_cstring, rack_length);
+    const PreparedPosition position(board, dictionary, pattern_and_rack_anagram_to_words, lookup);
+    const SortedRack rack("ABFHIKU");
 
     // printing
     board_print(board);
@@ -30,9 +25,7 @@ static void solve_board(const WordTable &dictionary, const char *board_file_path
 
     // solving
     clock_t solve_start = clock();
-    DirectionalCounts counts = count_moves(
-        dictionary, pattern_and_rack_anagram_to_words, board, rack, rack_length
-    );
+    DirectionalCounts counts = count_moves(position, rack);
     clock_t solve_end = clock();
     double solve_seconds = (double)(solve_end - solve_start) / CLOCKS_PER_SEC;
     

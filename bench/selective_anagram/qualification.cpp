@@ -1,5 +1,6 @@
 #include "placement_trace.h"
 #include "perpendicular_checks.h"
+#include "solver_board_snapshot.h"
 
 #include <filesystem>
 #include <fstream>
@@ -18,8 +19,10 @@ static void qualify(const WordTable &words, const char *cache, const fs::path &i
     std::string board_file, letters;
     while (std::cin >> board_file >> letters) {
         Board board = board_from_csv((inputs / board_file).c_str());
-        board.prepare_perpendicular_checks(lookup);
-        const auto trace = trace_moves(words, patterns, board, SortedRack(letters));
+        const SolverBoardSnapshot before{board};
+        const PreparedPosition position(board, words, patterns, lookup);
+        const auto trace = trace_moves(position, SortedRack(letters));
+        before.check(board);
         std::ofstream out;
         out.exceptions(std::ios::badbit | std::ios::failbit);
         out.open(output / board_file);

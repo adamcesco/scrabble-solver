@@ -9,11 +9,6 @@
 struct SolverBoardSnapshot {
     Board original;
 
-    bool is_down(const Board &board) const
-    {
-        return board.normal_runs == original.perpendicular_runs;
-    }
-
     void check(const Board &board) const
     {
         check_rows("across", original.rows, board.rows);

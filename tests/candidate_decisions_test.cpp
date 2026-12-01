@@ -17,10 +17,10 @@ struct PositionFixture {
     WordPatternTable patterns = WordPatternTable::from_words(words);
     PerpendicularCheckTable lookup{words};
 
-    ViewDecisions decisions(Board board, const std::string &letters) const
+    ViewDecisions decisions(const Board &board, const std::string &letters) const
     {
-        board.prepare_perpendicular_checks(lookup);
-        return trace_moves(words, patterns, board, SortedRack(letters)).decisions;
+        const PreparedPosition position(board, words, patterns, lookup);
+        return trace_moves(position, SortedRack(letters)).decisions;
     }
 };
 
@@ -63,8 +63,9 @@ static void compare_rt_orders(bool tar_first)
             if (!tar_first) {
                 std::reverse(expected.begin(), expected.end());
             }
+            const PreparedPosition position(board, words, fixture.patterns, fixture.lookup);
             for (int repeat = 0; repeat < 2; ++repeat) {
-                const auto trace = trace_moves(words, fixture.patterns, board, rack);
+                const auto trace = trace_moves(position, rack);
                 assert(three_letter_window(trace.decisions[transposed], 1) == expected);
             }
             auto [across, down] = fixture.decisions(board, "ZZ");
@@ -101,11 +102,12 @@ static void repeated_rack_letters_survive_cache_round_trip()
 
         auto board = board_at(0, 0, {"F.", ".X"});
         PerpendicularCheckTable lookup(words);
-        board.prepare_perpendicular_checks(lookup);
+        const PreparedPosition built_position(board, words, built, lookup);
+        const PreparedPosition loaded_position(board, words, loaded, lookup);
         for (const std::string letters : {"EEL", "AEL"}) {
             const SortedRack rack(letters);
-            const auto before = trace_moves(words, built, board, rack);
-            const auto after = trace_moves(words, loaded, board, rack);
+            const auto before = trace_moves(built_position, rack);
+            const auto after = trace_moves(loaded_position, rack);
             assert(before.counts.across == after.counts.across && before.counts.down == after.counts.down);
             assert(before.decisions == after.decisions);
 
@@ -211,10 +213,10 @@ static void one_tile_counts_in_both_directions_and_restores_the_board()
     {
         PositionFixture fixture{words};
         Board board = board_at(0, 1, {"AS", "S."});
-        board.prepare_perpendicular_checks(fixture.lookup);
         for (bool transposed : {false, true}) {
             if (transposed) board.swap_views();
-            auto result = trace_moves(words, fixture.patterns, board, SortedRack("T"));
+            const PreparedPosition position(board, words, fixture.patterns, fixture.lookup);
+            auto result = trace_moves(position, SortedRack("T"));
             assert(result.counts.across == 1 && result.counts.down == 1);
         }
     }

@@ -1,50 +1,41 @@
 #include "placement_trace.h"
-#include "solver_board_snapshot.h"
 
 #include <algorithm>
 #include <ostream>
 #include <stdexcept>
 
 namespace {
-struct Recording {
-    const WordTable &words;
-    const Board &board;
-    SolverBoardSnapshot snapshot;
-    ViewDecisions decisions;
-};
-
-thread_local Recording *active;
+thread_local ViewDecisions *active;
 }
 
-void trace_placements(uint8_t view_row, uint8_t start_column, const uint32_t *ids, size_t size, bool accepted)
+void trace_placements(const WordTable &words, bool down, uint8_t view_row, uint8_t start_column,
+                      const uint32_t *ids, size_t size, bool accepted)
 {
     if (!active) return;
-    const bool down = active->snapshot.is_down(active->board);
     const auto direction = down ? Direction::down : Direction::across;
     for (size_t i = 0; i < size; ++i) {
-        active->decisions[down].push_back({direction, view_row, start_column, active->words.words[ids[i]], accepted});
+        (*active)[down].push_back({direction, view_row, start_column, words.words[ids[i]], accepted});
     }
 }
 
-SolveTrace trace_moves(const WordTable &words, const WordPatternTable &patterns, Board &board, SortedRack rack)
+SolveTrace trace_moves(const PreparedPosition &position, SortedRack rack)
 {
-    Recording recording{words, board, {board}, {}};
+    ViewDecisions decisions;
     struct RestoreRecording {
-        Recording *previous;
+        ViewDecisions *previous;
         ~RestoreRecording() { active = previous; }
     } restore{active};
-    active = &recording;
-    const auto counts = count_moves(words, patterns, board, rack.tiles, rack.length);
-    recording.snapshot.check(board);
+    active = &decisions;
+    const auto counts = count_moves(position, rack);
     for (bool down : {false, true}) {
-        const auto &view = recording.decisions[down];
+        const auto &view = decisions[down];
         const size_t accepted = std::count_if(view.begin(), view.end(),
             [](const Decision &decision) { return decision.accepted; });
         if (accepted != (down ? counts.down : counts.across)) {
             throw std::runtime_error("directional count differs from accepted candidate decisions");
         }
     }
-    return {counts, std::move(recording.decisions)};
+    return {counts, std::move(decisions)};
 }
 
 void write_decisions_csv(std::ostream &out, const ViewDecisions &decisions)

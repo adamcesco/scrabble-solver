@@ -1,7 +1,7 @@
 #ifndef PLACEMENT_TRACE_H
 #define PLACEMENT_TRACE_H
 
-#include "sorted_rack.h"
+#include "solver.h"
 
 #include <array>
 #include <iosfwd>
@@ -32,8 +32,9 @@ struct SolveTrace {
     ViewDecisions decisions;
 };
 
-SolveTrace trace_moves(const WordTable &words, const WordPatternTable &patterns, Board &board, SortedRack rack);
+SolveTrace trace_moves(const PreparedPosition &position, SortedRack rack);
 void write_decisions_csv(std::ostream &out, const ViewDecisions &decisions);
-void trace_placements(uint8_t view_row, uint8_t start_column, const uint32_t *words, size_t count, bool accepted);
+void trace_placements(const WordTable &words, bool down, uint8_t view_row, uint8_t start_column,
+                      const uint32_t *ids, size_t count, bool accepted);
 
 #endif

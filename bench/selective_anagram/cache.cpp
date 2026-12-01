@@ -1,4 +1,4 @@
-#include "sorted_rack.h"
+#include "solver.h"
 #include "perpendicular_checks.h"
 
 #include <chrono>
@@ -54,9 +54,9 @@ int main(int argc, char **argv)
 
     const PerpendicularCheckTable checks(words);
     auto board = board_from_csv(argv[4]);
-    board.prepare_perpendicular_checks(checks);
+    const PreparedPosition position(board, words, patterns, checks);
     const SortedRack rack("ABFHIKU");
-    const auto counts = count_moves(words, patterns, board, rack.tiles, rack.length);
+    const auto counts = count_moves(position, rack);
     std::cout << counts.across << ',' << counts.down << '\n';
     words.destroy();
 }

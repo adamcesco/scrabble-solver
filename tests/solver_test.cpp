@@ -34,13 +34,9 @@ static size_t solve_with_dictionary(Board *board, const char *dictionary_content
 
     WordTable dictionary = WordTable::from_file(temp_dictionary_path);
     WordPatternTable patterns = WordPatternTable::from_words(dictionary);
-    uint64_t packed_rack = 0;
-    uint8_t rack_length = (uint8_t)strlen(rack);
-    memcpy(&packed_rack, rack, rack_length);
     PerpendicularCheckTable lookup(dictionary);
-    Board prepared = *board;
-    prepared.prepare_perpendicular_checks(lookup);
-    const auto counts = count_moves(dictionary, patterns, prepared, packed_rack, rack_length);
+    const PreparedPosition position(*board, dictionary, patterns, lookup);
+    const auto counts = count_moves(position, SortedRack(rack));
     dictionary.destroy();
 
     return counts.across;
@@ -152,10 +148,17 @@ static void preserves_directional_counts_after_an_impossible_window()
         for (bool transposed : {false, true}) {
             if (transposed) board.swap_views();
             const SolverBoardSnapshot before{board};
-            const auto counts = count_moves(words, patterns, board, rack.tiles, rack.length);
+            const PreparedPosition position(board, words, patterns, lookup);
+            for (const SortedRack &hand : {rack, SortedRack("Z"), rack}) {
+                const auto counts = count_moves(position, hand);
+                if (hand.length == 1) {
+                    assert(counts.across == 0 && counts.down == 0);
+                } else {
+                    assert(counts.across == (transposed ? 24u : 30u));
+                    assert(counts.down == (transposed ? 30u : 24u));
+                }
+            }
             before.check(board);
-            assert(counts.across == (transposed ? 24u : 30u));
-            assert(counts.down == (transposed ? 30u : 24u));
         }
     }
     words.destroy();
