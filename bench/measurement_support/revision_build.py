@@ -13,20 +13,26 @@ def git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
 
 
-def build_worker(target, revision, name):
+def build_worker(target, revision, name, *, shared_driver=None, extra_flags=()):
     revision = git("rev-parse", "--verify", revision + "^{commit}")
     driver = f"bench/selective_anagram/{name}.cpp"
     paths = ["src", "include", "bench/measurement_support"]
     current_api = bool(git("ls-tree", "--name-only", revision, "include/solver.h"))
+    if shared_driver and not current_api:
+        raise ValueError(f"{revision} predates the supported solver API")
     if current_api:
-        paths.append(driver)
+        if shared_driver is None:
+            paths.append(driver)
         if name == "qualification":
             paths.append("tests")
     target.mkdir()
     archive = target / "source.tar"
     subprocess.run(["git", "archive", "--output", archive, revision, *paths], cwd=ROOT, check=True)
     subprocess.run(["tar", "-xf", archive, "-C", target], check=True)
-    flags = list(FLAGS)
+    flags = [*FLAGS, *extra_flags]
+    if shared_driver:
+        driver = shared_driver.name
+        (target / driver).write_bytes(shared_driver.read_bytes())
     if current_api:
         sources = [str(p.relative_to(target)) for p in sorted((target / "src").glob("*.cpp"))
                    if p.name != "main.cpp"]
