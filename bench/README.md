@@ -27,7 +27,7 @@ python3 -m bench.selective_anagram.timing report "$work/reference" "$work/timing
 
 Each worker prepares all 96 held-out boards before timing. The command checks directional counts on each solve, alternates run order and reports baseline time minus production time with a game-level paired 95% interval. It exits unsuccessfully if the entire interval shows a slowdown. Raw blocks, build identities, paging counters and the summary are written to the output directory.
 
-To measure repeated solves on a fixed position, run the 95 distinct held-out racks on each of the 96 boards. Each revision prepares the boards once, warms one complete rack batch per board, then measures five batches on that board. The workers run sequentially on the same CPU to keep one full dictionary index resident at a time. The report includes each board’s mean batch time and mean time per rack, the raw batches, and both directional counts for every board–rack pair.
+To measure repeated solves on a fixed position, run the 95 distinct held-out racks on each of the 96 boards. Each revision prepares the boards once, warms one complete rack batch per board, then measures five batches on that board. The workers run sequentially on the same CPU to keep one full dictionary index resident at a time. The report includes each board’s mean batch time and mean time per rack, the raw batches, and both directional counts for every board–rack pair. [Per-board timings against 8dfbc53](results/precomputed-board-windows/README.md)
 
 ```sh
 python3 -m bench.precomputed_windows.compare data "$work/rack-batches" --production HEAD --cpu 2
