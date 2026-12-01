@@ -20,6 +20,7 @@ def play_squares(square, length):
 
 
 def place(board, event):
+    """Apply a recorded play and return just the tiles it added."""
     rack, play = event["rack"], event["play"]
     if not re.fullmatch(r"[A-Z?]{1,7}", rack) or not re.fullmatch(r"[A-Za-z.]+", play):
         raise ValueError("invalid rack or play")
@@ -42,6 +43,7 @@ def place(board, event):
                  for neighbor in ((r - 1, c), (r + 1, c), (r, c - 1), (r, c + 1))):
         raise ValueError("disconnected move")
     board.update(placed)
+    return placed
 
 
 def eligible_turn(number, event):
