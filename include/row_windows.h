@@ -22,9 +22,8 @@ inline uint16_t row_neighbor_mask(const Row (&rows)[BOARD_SIZE], uint8_t row)
 
 // Pass board.rows or board.perpendicularRows, a row in that view, and a limit in [0, 7].
 // Calls visit(start_column, pattern, empty_count) once per connected, complete window.
-// Returns the adjacent rows' occupancy union for perpendicular checks in this row.
 template <typename Visitor>
-uint16_t visit_row_windows(const Row (&rows)[BOARD_SIZE], uint8_t row_index, uint8_t empty_limit, Visitor &&visit)
+void visit_row_windows(const Row (&rows)[BOARD_SIZE], uint8_t row_index, uint8_t empty_limit, Visitor &&visit)
 {
     const Row &row = rows[row_index];
     const uint16_t neighbors = row_neighbor_mask(rows, row_index);
@@ -57,7 +56,6 @@ uint16_t visit_row_windows(const Row (&rows)[BOARD_SIZE], uint8_t row_index, uin
             visit(start, pattern, empty_count);
         }
     }
-    return neighbors;
 }
 
 #endif
