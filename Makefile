@@ -68,6 +68,7 @@ test: build/main $(TEST_BINS) build/qualification_worker build/post_move_qualifi
 	python3 -m bench.selective_anagram.qualification_test
 	python3 -m bench.post_move_solve.inputs_test
 	python3 -m bench.post_move_solve.qualification_test
+	python3 -m bench.post_move_solve.timing_test
 	python3 tests/replay_game_test.py
 	python3 tests/sample_turns_test.py
 
