@@ -3,7 +3,7 @@ CXXFLAGS = -std=c++17 -O2 -Wall -Wextra -Iinclude
 CORE = $(filter-out src/main.cpp,$(wildcard src/*.cpp))
 OBJECTS = $(CORE:src/%.cpp=build/%.o)
 TESTS = board_from_csv make_row dictionary_from_file row_windows word_pattern_table perpendicular_checks solver
-TEST_BINS = $(addprefix build/,$(addsuffix _test,$(TESTS))) build/candidate_decisions_test
+TEST_BINS = $(addprefix build/,$(addsuffix _test,$(TESTS))) build/candidate_decisions_test build/post_move_timing_test
 TRACE_FLAGS = -Itests -Ibench/measurement_support -DSCRABBLE_TRACE_PLACEMENTS -UNDEBUG
 TRACE_OBJECTS = $(filter-out build/solver.o,$(OBJECTS)) build/trace/solver.o build/trace/placement_trace.o
 
@@ -42,17 +42,27 @@ build/post_move/solver.o: src/solver.cpp
 	@mkdir -p $(@D)
 	$(CXX) $(CXXFLAGS) -DSCRABBLE_TRACE_ROW_REBUILDS -MMD -MP -c $< -o $@
 
-build/post_move/qualification.o: bench/post_move_solve/qualification.cpp
+build/post_move/%.o: bench/post_move_solve/%.cpp
 	@mkdir -p $(@D)
 	$(CXX) $(CXXFLAGS) -MMD -MP -c $< -o $@
 
 build/post_move_qualification: build/post_move/qualification.o build/post_move/solver.o $(filter-out build/solver.o,$(OBJECTS))
 	$(CXX) $(CXXFLAGS) -o $@ $^
 
-.SECONDARY:
--include $(wildcard build/*.d build/tests/*.d build/trace/*.d build/post_move/*.d)
+build/post_move_timing_worker: build/post_move/timing.o $(OBJECTS)
+	$(CXX) $(CXXFLAGS) -o $@ $^
 
-test: build/main $(TEST_BINS) build/qualification_worker build/post_move_qualification
+build/timing-test/solver.o: src/solver.cpp
+	@mkdir -p $(@D)
+	$(CXX) $(CXXFLAGS) $(TRACE_FLAGS) -DSCRABBLE_TRACE_ROW_REBUILDS -MMD -MP -c $< -o $@
+
+build/post_move_timing_test: build/tests/post_move_timing_test.o build/timing-test/solver.o $(filter-out build/solver.o,$(OBJECTS))
+	$(CXX) $(CXXFLAGS) -o $@ $^
+
+.SECONDARY:
+-include $(wildcard build/*.d build/tests/*.d build/trace/*.d build/post_move/*.d build/timing-test/*.d)
+
+test: build/main $(TEST_BINS) build/qualification_worker build/post_move_qualification build/post_move_timing_worker
 	@set -e; for test in $(TEST_BINS); do ./$$test; done
 	python3 tests/cli_test.py
 	python3 -m bench.selective_anagram.qualification_test
