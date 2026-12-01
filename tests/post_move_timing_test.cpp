@@ -17,8 +17,11 @@ struct FixtureClock {
 
     static auto now()
     {
-        const auto &expected = started && mode == Mode::post_move ? input->after : input->saved;
-        PreparedPositionSnapshot::check(input->working, expected);
+        if (started && mode == Mode::post_move) {
+            PreparedPositionSnapshot::check(input->working, input->after);
+        } else {
+            PreparedPositionSnapshot::check_restored(input->working, input->saved);
+        }
         started = !started;
         return elapsed;
     }
@@ -65,7 +68,7 @@ int main()
             const auto sample = measure_call<FixtureClock>(input, Mode::post_move);
             assert(sample.ns == 92);  // 7 rebuilt rows * 11 ns + 3 decisions * 5 ns
             assert(sample.counts.across == 1 && sample.counts.down == 2);
-            PreparedPositionSnapshot::check(input.working, input.saved);
+            PreparedPositionSnapshot::check_restored(input.working, input.saved);
             assert(FixtureClock::elapsed - before == 92ns + cost);
         }
     }
@@ -75,5 +78,17 @@ int main()
     assert(solve_only.ns == 15);  // Only the three accepted decisions.
     assert(solve_only.counts.across == 1 && solve_only.counts.down == 2);
     assert(FixtureClock::elapsed - before_solve == 15ns);
+
+    // Preparing AT leaves spare capacity in its nonempty window lists. Every
+    // call, including the first, must start with the same room for new windows.
+    const PostMoveCase extension{"extend AT", opening.after, board_at(7, 6, {"CAT"}),
+                                 SortedRack(""), {0, 0}, {{7, 6, 'C'}}};
+    FixtureCase nonempty(extension, words, patterns, checks);
+    FixtureClock::input = &nonempty;
+    FixtureClock::mode = Mode::post_move;
+    for (int repetition = 0; repetition < 3; ++repetition) {
+        measure_call<FixtureClock>(nonempty, Mode::post_move);
+        PreparedPositionSnapshot::check_restored(nonempty.working, nonempty.saved);
+    }
     words.destroy();
 }

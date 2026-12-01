@@ -19,13 +19,13 @@ struct TimingCase {
     TimingCase(PostMoveCase input, const WordTable &words, const WordPatternTable &patterns,
                const PerpendicularCheckTable &checks)
         : name(std::move(input.name)), move(std::move(input.move)), rack(input.rack), expected(input.expected),
-          saved(input.before, words, patterns, checks), working(saved), after(input.after, words, patterns, checks)
+          saved(input.before, words, patterns, checks), working(PreparedPositionSnapshot::copy(saved)),
+          after(input.after, words, patterns, checks)
     {}
 
     void restore()
     {
-        working = saved;
-        PreparedPositionSnapshot::check(working, saved, "restored position");
+        PreparedPositionSnapshot::restore(working, saved);
     }
 };
 

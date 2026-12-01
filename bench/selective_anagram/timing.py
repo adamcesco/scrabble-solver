@@ -23,6 +23,7 @@ from bench.selective_anagram.reference import CACHE, DICTIONARY
 
 STAGES = ("early", "middle", "late")
 REPETITIONS = 40
+SHUFFLE_SEED = 15
 MANIFEST_SHA256 = "0349591e1aad857ed255c82741cd1b508d21d7f276c896fe94d37b92368afcad"
 FIELDS = ("case", "stage", "repetition", "order", "baseline_ns", "production_ns",
           "baseline_across", "baseline_down", "production_across", "production_down")
@@ -40,7 +41,7 @@ def held_out(reference):
 
 
 def schedule(size):
-    rng = random.Random(15)
+    rng = random.Random(SHUFFLE_SEED)
     for rep in range(REPETITIONS):
         for i in rng.sample(range(size), size):
             yield i, rep + 1, ("AB", "BA")[(i + rep) % 2]
@@ -190,7 +191,7 @@ def measure(data, reference, directory, baseline, production, cpu):
                         kernel=platform.release(), python=platform.python_version(), cpu_model=model,
                         worker_cpu=cpu, coordinator_cpu_affinity=sorted(os.sched_getaffinity(0)),
                         cases_sha256=MANIFEST_SHA256, dictionary_sha256=DICT_SHA256,
-                        shuffle_seed=15, warmup_rounds=2, repetitions=REPETITIONS,
+                        shuffle_seed=SHUFFLE_SEED, warmup_rounds=2, repetitions=REPETITIONS,
                         bootstrap_draws=DRAWS, bootstrap_seed=SEED)
         # Other timing measurements wait here until this run's workers exit.
         with open("/tmp/selective-anagram-full-run.lock", "a") as lock:

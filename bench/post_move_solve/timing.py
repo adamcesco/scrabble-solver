@@ -19,7 +19,8 @@ from bench.post_move_solve.inputs import GAMES, materialize, worker_input
 from bench.post_move_solve.qualification import qualify_cases
 from bench.selective_anagram.qualification import REFERENCE_ARCHIVE
 from bench.selective_anagram.reference import CACHE, DICTIONARY
-from bench.selective_anagram.timing import DICT_SHA256, MANIFEST_SHA256, REPETITIONS, STAGES, paging, schedule, write_json
+from bench.selective_anagram.timing import (DICT_SHA256, MANIFEST_SHA256, REPETITIONS, SHUFFLE_SEED,
+                                           STAGES, paging, schedule, write_json)
 
 FIELDS = ("case", "stage", "repetition", "first_mode", "post_move_ns", "solve_only_ns",
           "post_move_across", "post_move_down", "solve_only_across", "solve_only_down")
@@ -154,7 +155,7 @@ def measure(data, output, directory, cases, cpu):
     manifest = dict(build=build, cpu_model=model, worker_cpu=cpu, coordinator_cpu_affinity=sorted(os.sched_getaffinity(0)),
                     kernel=platform.release(), python=platform.python_version(), games_sha256=sha256(GAMES),
                     reference_sha256=sha256(REFERENCE_ARCHIVE), cases_sha256=MANIFEST_SHA256, dictionary_sha256=DICT_SHA256,
-                    shuffle_seed=15, repetitions=REPETITIONS, warmup_rounds=WARMUP_ROUNDS,
+                    shuffle_seed=SHUFFLE_SEED, repetitions=REPETITIONS, warmup_rounds=WARMUP_ROUNDS,
                     bootstrap_seed=SEED, bootstrap_draws=DRAWS)
     with open("/tmp/selective-anagram-full-run.lock", "a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)

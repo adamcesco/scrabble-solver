@@ -12,9 +12,7 @@ int main(int argc, char **argv)
     }
     try {
         auto words = WordTable::from_file(argv[1]);
-        const auto patterns = std::string_view(argv[2]) == "-" ? WordPatternTable::from_words(words)
-                                                               : WordPatternTable::load(words, argv[2]);
-        if (patterns.is_empty()) throw std::runtime_error("could not prepare the word pattern table");
+        const auto patterns = load_patterns(words, argv[2]);
         const PerpendicularCheckTable checks(words);
 
         size_t size;

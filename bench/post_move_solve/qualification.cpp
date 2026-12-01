@@ -52,7 +52,7 @@ void qualify(const PostMoveCase &input, const WordTable &words, const WordPatter
              const PerpendicularCheckTable &checks)
 {
     const PreparedPosition saved(input.before, words, patterns, checks);
-    PreparedPosition working = saved;
+    PreparedPosition working = PreparedPositionSnapshot::copy(saved);
     const PreparedPosition fresh(input.after, words, patterns, checks);
     rebuilds = {};
     const auto post_move = apply_move_and_count(working, input.move, input.rack);
@@ -63,10 +63,9 @@ void qualify(const PostMoveCase &input, const WordTable &words, const WordPatter
 
     check_counts("post-move", post_move, input.expected);
     check_counts("solve-only", solve_only, input.expected);
-    working = saved;
+    PreparedPositionSnapshot::restore(working, saved);
     // Independent preparation also detects mutation of the saved pre-move copy.
-    PreparedPositionSnapshot::check(working, PreparedPosition(input.before, words, patterns, checks),
-                                    "restored position");
+    PreparedPositionSnapshot::check_restored(working, PreparedPosition(input.before, words, patterns, checks));
     std::cout << input.name << ',' << input.expected.across << ',' << input.expected.down << ','
               << post_move.across << ',' << post_move.down << ',' << solve_only.across << ','
               << solve_only.down << ',' << across_rows << ',' << down_rows << ",match,match\n";
@@ -86,9 +85,7 @@ int main(int argc, char **argv)
     }
     try {
         auto words = WordTable::from_file(argv[1]);
-        auto patterns = std::string_view(argv[2]) == "-" ? WordPatternTable::from_words(words)
-                                                         : WordPatternTable::load(words, argv[2]);
-        if (patterns.is_empty()) throw std::runtime_error("could not prepare the word pattern table");
+        const auto patterns = load_patterns(words, argv[2]);
         PerpendicularCheckTable checks(words);
         size_t size;
         if (!(std::cin >> size) || !size) throw std::runtime_error("missing case count");

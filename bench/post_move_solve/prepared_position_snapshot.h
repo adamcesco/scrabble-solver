@@ -7,10 +7,34 @@
 #include <string>
 
 struct PreparedPositionSnapshot {
+    // A vector copy preserves its contents but can drop the spare capacity
+    // left by preparation. Keep that capacity available to the timed move.
+    static PreparedPosition copy(const PreparedPosition &saved)
+    {
+        PreparedPosition result = saved;
+        for (size_t view = 0; view < saved.views.size(); ++view) {
+            for (int row = 0; row < BOARD_SIZE; ++row) {
+                result.views[view].rows[row].windows.reserve(saved.views[view].rows[row].windows.capacity());
+            }
+        }
+        return result;
+    }
+
+    static void restore(PreparedPosition &working, const PreparedPosition &saved)
+    {
+        working = copy(saved);
+        check_restored(working, saved);
+    }
+
+    static void check_restored(const PreparedPosition &actual, const PreparedPosition &expected)
+    {
+        check(actual, expected, "restored position", true);
+    }
+
     // Both positions use the same immutable tables. Equal pattern pointers therefore
     // identify exactly the same matches, including a null pointer for no matches.
     static void check(const PreparedPosition &actual, const PreparedPosition &expected,
-                      const char *context = "prepared position")
+                      const char *context = "prepared position", bool check_capacity = false)
     {
         if (actual.dictionary != expected.dictionary || actual.patterns != expected.patterns
             || actual.checks != expected.checks) {
@@ -29,6 +53,7 @@ struct PreparedPositionSnapshot {
                 if (left.neighbor_columns != right.neighbor_columns) fail("adjacent occupancy");
                 if (left.crossing_columns != right.crossing_columns) fail("crossing columns");
                 if (left.windows.size() != right.windows.size()) fail("window count");
+                if (check_capacity && left.windows.capacity() != right.windows.capacity()) fail("window capacity");
                 for (size_t i = 0; i < left.windows.size(); ++i) {
                     const auto &x = left.windows[i], &y = right.windows[i];
                     if (x.start != y.start || x.span != y.span || x.empty_count != y.empty_count) {

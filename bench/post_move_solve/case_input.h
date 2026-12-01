@@ -5,7 +5,17 @@
 
 #include <filesystem>
 #include <istream>
+#include <stdexcept>
 #include <string>
+#include <string_view>
+
+inline WordPatternTable load_patterns(const WordTable &words, const char *cache)
+{
+    auto patterns = std::string_view(cache) == "-" ? WordPatternTable::from_words(words)
+                                                   : WordPatternTable::load(words, cache);
+    if (patterns.is_empty()) throw std::runtime_error("could not prepare the word pattern table");
+    return patterns;
+}
 
 struct PostMoveCase {
     std::string name;
