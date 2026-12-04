@@ -1,6 +1,7 @@
 #include "perpendicular_checks.h"
 
 #include <algorithm>
+#include <limits>
 #include <stdexcept>
 #include <utility>
 
@@ -66,15 +67,21 @@ struct PerpendicularCheckTable::Run {
 
 PerpendicularCheckTable::Run PerpendicularCheckTable::read_run(const Row &row, int tile) const
 {
-    int first = tile;
-    while (occupied(row, first - 1)) --first;
+    // The nearest empty column on each side bounds the run. Bit BOARD_SIZE
+    // is always empty, including when the run reaches the right edge.
+    const unsigned empty = ~static_cast<unsigned>(row.occupiedMask);
+    const unsigned left_gaps = empty & ((1u << tile) - 1);
+    const int first = left_gaps ? std::numeric_limits<unsigned>::digits - __builtin_clz(left_gaps) : 0;
+    const int end = tile + __builtin_ctz(empty >> tile);
 
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+    const char *letters = reinterpret_cast<const char *>(&row.tiles) + first;
+#else
     char letters[BOARD_SIZE];
-    int end = first;
-    do {
-        letters[end - first] = char(row.tiles >> row_tile_shift_at_col(end));
-        ++end;
-    } while (occupied(row, end));
+    for (int col = first; col < end; ++col) {
+        letters[col - first] = char(row.tiles >> row_tile_shift_at_col(col));
+    }
+#endif
     const auto found = roles_by_word.find({letters, size_t(end - first)});
     return {first, end, found == roles_by_word.end() ? RoleIds{} : found->second};
 }
