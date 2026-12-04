@@ -2,11 +2,15 @@
 #include "perpendicular_checks.h"
 #include "prepared_position_snapshot.h"
 
+#include <algorithm>
 #include <iostream>
+#include <utility>
 
 namespace {
 using Rebuilds = std::array<std::array<unsigned, BOARD_SIZE>, 2>;
 Rebuilds rebuilds{};
+using GapRefreshes = std::array<std::array<std::array<unsigned, BOARD_SIZE>, BOARD_SIZE>, 2>;
+GapRefreshes gap_refreshes{};
 
 // Read the original board cell by cell, transposing coordinates for the down view.
 char tile(const Board &board, Direction direction, int row, int col)
@@ -26,6 +30,33 @@ bool row_changed(const Board &before, const Board &after, Direction direction, i
         if (has_neighbor(before) != has_neighbor(after)) return true;
     }
     return false;
+}
+
+// Read the two perpendicular word fragments at an empty square directly from the archive.
+std::pair<std::string, std::string> crossing_words(const Board &board, Direction view, int row, int col)
+{
+    std::string prefix, suffix;
+    for (int r = row - 1; char letter = tile(board, view, r, col); --r) prefix += letter;
+    std::reverse(prefix.begin(), prefix.end());
+    for (int r = row + 1; char letter = tile(board, view, r, col); ++r) suffix += letter;
+    return {prefix, suffix};
+}
+
+void check_gap_refreshes(const PostMoveCase &input, Direction view)
+{
+    for (int row = 0; row < BOARD_SIZE; ++row) {
+        for (int col = 0; col < BOARD_SIZE; ++col) {
+            const unsigned expected = !tile(input.after, view, row, col)
+                && crossing_words(input.before, view, row, col) != crossing_words(input.after, view, row, col);
+            const auto observed = gap_refreshes[static_cast<size_t>(view)][row][col];
+            if (observed != expected) {
+                const std::string name = view == Direction::across ? "across" : "down";
+                throw std::runtime_error(name + " gap (" + std::to_string(row) + "," + std::to_string(col)
+                                         + "): expected " + std::to_string(expected) + " refreshes, observed "
+                                         + std::to_string(observed));
+            }
+        }
+    }
 }
 
 std::string check_rebuilds(const PostMoveCase &input, Direction direction)
@@ -55,10 +86,13 @@ void qualify(const PostMoveCase &input, const WordTable &words, const WordPatter
     PreparedPosition working = PreparedPositionSnapshot::copy(saved);
     const PreparedPosition fresh(input.after, words, patterns, checks);
     rebuilds = {};
+    gap_refreshes = {};
     const auto post_move = apply_move_and_count(working, input.move, input.rack);
     const auto across_rows = check_rebuilds(input, Direction::across);
     const auto down_rows = check_rebuilds(input, Direction::down);
     PreparedPositionSnapshot::check(working, fresh, "post-move position");
+    check_gap_refreshes(input, Direction::across);
+    check_gap_refreshes(input, Direction::down);
     const auto solve_only = count_moves(fresh, input.rack);
 
     check_counts("post-move", post_move, input.expected);
@@ -75,6 +109,11 @@ void qualify(const PostMoveCase &input, const WordTable &words, const WordPatter
 void trace_row_rebuild(Direction direction, uint8_t row)
 {
     ++rebuilds[static_cast<size_t>(direction)][row];
+}
+
+void trace_gap_refresh(Direction direction, uint8_t row, uint8_t col)
+{
+    ++gap_refreshes[static_cast<size_t>(direction)][row][col];
 }
 
 int main(int argc, char **argv)

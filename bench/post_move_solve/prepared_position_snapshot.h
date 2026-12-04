@@ -7,6 +7,11 @@
 #include <string>
 
 struct PreparedPositionSnapshot {
+    static uint32_t check_set(const PreparedPosition &position, Direction direction, uint8_t row, uint8_t col)
+    {
+        return position.views[static_cast<size_t>(direction)].rows[row].check_sets[col];
+    }
+
     // A vector copy preserves its contents but can drop the spare capacity
     // left by preparation. Keep that capacity available to the timed move.
     static PreparedPosition copy(const PreparedPosition &saved)

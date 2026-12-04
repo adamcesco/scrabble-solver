@@ -9,6 +9,9 @@
 #ifdef SCRABBLE_TRACE_ROW_REBUILDS
 void trace_row_rebuild(Direction direction, uint8_t row);
 #endif
+#ifdef SCRABBLE_TRACE_GAP_REFRESHES
+void trace_gap_refresh(Direction direction, uint8_t row, uint8_t col);
+#endif
 
 #ifdef SCRABBLE_TRACE_PLACEMENTS
 #include "placement_trace.h"
@@ -102,23 +105,15 @@ size_t count_window(const WordTable &words, const WordPatternTable &patterns, co
     return count;
 }
 
-// The only empty squares with changed prefix/suffix words border a run containing a new tile.
-uint16_t gaps_at_changed_runs(uint16_t occupied, uint16_t placed)
-{
-    uint16_t gaps = 0;
-    while (placed) {
-        const uint8_t tile = __builtin_ctz(placed);
-        uint8_t start = tile, end = tile + 1;
-        while (start > 0 && (occupied & bit_at_u16(start - 1))) --start;
-        while (occupied & bit_at_u16(end)) ++end;
-        if (start > 0) gaps |= bit_at_u16(start - 1);
-        if (end < BOARD_SIZE) gaps |= bit_at_u16(end);
-        placed &= ~low_bit_mask_u16(end);
-    }
-    return gaps;
-}
-
 } // namespace
+
+void PreparedPosition::set_gap_check(Direction direction, uint8_t row, uint8_t col, uint32_t letters)
+{
+    views[static_cast<size_t>(direction)].rows[row].check_sets[col] = letters;
+#ifdef SCRABBLE_TRACE_GAP_REFRESHES
+    trace_gap_refresh(direction, row, col);
+#endif
+}
 
 PreparedPosition::PreparedPosition(Board board, const WordTable &words, const WordPatternTable &table,
                                    const PerpendicularCheckTable &lookup)
@@ -134,7 +129,7 @@ PreparedPosition::PreparedPosition(Board board, const WordTable &words, const Wo
             prepared.check_sets.fill(PerpendicularCheckTable::all_letters);
             for (uint16_t columns = prepared.crossing_columns; columns; columns &= columns - 1u) {
                 const uint8_t col = __builtin_ctz(columns);
-                prepared.check_sets[col] = board.perpendicular_check_set(row, col);
+                set_gap_check(direction, row, col, board.perpendicular_check_set(row, col));
             }
         }
         board.swap_views();
@@ -158,6 +153,21 @@ void PreparedPosition::rebuild_windows(Direction direction, uint8_t row)
         });
 }
 
+void PreparedPosition::refresh_checks(Direction direction, uint8_t row, uint16_t newly_occupied)
+{
+    const auto index = static_cast<size_t>(direction);
+    auto &view = views[index];
+    for (uint16_t columns = newly_occupied; columns; columns &= columns - 1u) {
+        view.rows[row].check_sets[__builtin_ctz(columns)] = PerpendicularCheckTable::all_letters;
+    }
+    const auto gaps = checks->changed_run_checks(view.tiles[row], newly_occupied);
+    const auto crossing = static_cast<Direction>(1 - index);
+    for (uint8_t i = 0; i < gaps.count; ++i) {
+        const auto &gap = gaps.entries[i];
+        set_gap_check(crossing, gap.col, row, gap.letters);
+    }
+}
+
 DirectionalCounts apply_move_and_count(PreparedPosition &position, const std::vector<PlacedTile> &move, SortedRack rack)
 {
     uint16_t placed[2][BOARD_SIZE]{};
@@ -174,23 +184,12 @@ DirectionalCounts apply_move_and_count(PreparedPosition &position, const std::ve
     for (Direction direction : {Direction::across, Direction::down}) {
         const size_t index = static_cast<size_t>(direction);
         auto &view = position.views[index];
-        auto &crossing_view = position.views[1 - index];
         for (uint8_t row = 0; row < BOARD_SIZE; ++row) {
             const uint16_t added = placed[index][row];
             if (added || row_neighbor_mask(view.tiles, row) != view.rows[row].neighbor_columns) {
                 position.rebuild_windows(direction, row);
             }
-            const Row &tiles = view.tiles[row];
-            for (uint16_t columns = added; columns; columns &= columns - 1u) {
-                const uint8_t col = __builtin_ctz(columns);
-                view.rows[row].check_sets[col] = PerpendicularCheckTable::all_letters;
-            }
-            uint16_t gaps = gaps_at_changed_runs(tiles.occupiedMask, added);
-            while (gaps) {
-                const uint8_t col = __builtin_ctz(gaps);
-                crossing_view.rows[col].check_sets[row] = position.checks->letters_at_gap(tiles, col);
-                gaps &= gaps - 1u;
-            }
+            if (added) position.refresh_checks(direction, row, added);
         }
     }
     return count_moves(position, rack);

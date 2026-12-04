@@ -10,20 +10,9 @@ constexpr uint32_t absent_suffix = 0x7FFF;
 constexpr uint32_t ineligible = UINT32_MAX;
 constexpr std::string_view alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
-// Locate the first tile in the contiguous prefix ending at last_tile.
-uint16_t prefix_start_bit(uint16_t occupied, uint16_t last_tile)
+bool occupied(const Row &row, int col)
 {
-    if ((occupied & last_tile) == 0) {
-        return 0;
-    }
-
-    uint16_t z = (uint16_t)(~occupied & (last_tile - 1u));
-    z |= z >> 1;
-    z |= z >> 2;
-    z |= z >> 4;
-    z |= z >> 8;
-
-    return (uint16_t)(z + 1u);
+    return col >= 0 && col < BOARD_SIZE && (row.occupiedMask & (1u << col));
 }
 
 constexpr uint32_t packed_pair(uint32_t prefix, uint32_t suffix)
@@ -70,10 +59,24 @@ PerpendicularCheckTable::PerpendicularCheckTable(const WordTable &dictionary)
     }
 }
 
-PerpendicularCheckTable::RoleIds PerpendicularCheckTable::roles_for(std::string_view run) const
+struct PerpendicularCheckTable::Run {
+    int first, end;  // Occupied columns [first, end).
+    RoleIds roles;
+};
+
+PerpendicularCheckTable::Run PerpendicularCheckTable::read_run(const Row &row, int tile) const
 {
-    auto found = roles_by_word.find(run);
-    return found == roles_by_word.end() ? RoleIds{} : found->second;
+    int first = tile;
+    while (occupied(row, first - 1)) --first;
+
+    char letters[BOARD_SIZE];
+    int end = first;
+    do {
+        letters[end - first] = char(row.tiles >> row_tile_shift_at_col(end));
+        ++end;
+    } while (occupied(row, end));
+    const auto found = roles_by_word.find({letters, size_t(end - first)});
+    return {first, end, found == roles_by_word.end() ? RoleIds{} : found->second};
 }
 
 uint32_t PerpendicularCheckTable::letters_for(uint32_t prefix, uint32_t suffix) const
@@ -88,56 +91,50 @@ uint32_t PerpendicularCheckTable::letters_for(uint32_t prefix, uint32_t suffix) 
     return found == letters_by_pair.end() ? 0 : found->second;
 }
 
-uint32_t PerpendicularCheckTable::letters_at_gap(const Row &row, uint8_t gap) const
+PerpendicularCheckTable::EndGaps PerpendicularCheckTable::changed_run_checks(const Row &row,
+                                                                            uint16_t newly_occupied) const
 {
-    char tiles[BOARD_SIZE];
-    int start = gap, end = gap + 1;
-    while (start > 0 && (row.occupiedMask & (1u << (start - 1)))) {
-        --start;
-        tiles[start] = char(row.tiles >> row_tile_shift_at_col(start));
+    const Run changed = read_run(row, __builtin_ctz(newly_occupied));
+    EndGaps gaps;
+    if (changed.first > 0) {
+        const auto col = static_cast<uint8_t>(changed.first - 1);
+        const auto prefix = occupied(row, col - 1) ? read_run(row, col - 1).roles.prefix : absent_prefix;
+        gaps.entries[gaps.count++] = {col, letters_for(prefix, changed.roles.suffix)};
     }
-    while (row.occupiedMask & (1u << end)) {
-        tiles[end] = char(row.tiles >> row_tile_shift_at_col(end));
-        ++end;
+    if (changed.end < BOARD_SIZE) {
+        const auto col = static_cast<uint8_t>(changed.end);
+        const auto suffix = occupied(row, col + 1) ? read_run(row, col + 1).roles.suffix : absent_suffix;
+        gaps.entries[gaps.count++] = {col, letters_for(changed.roles.prefix, suffix)};
     }
-    const auto prefix = start == gap ? absent_prefix : roles_for({tiles + start, size_t(gap - start)}).prefix;
-    const auto suffix = end == gap + 1 ? absent_suffix : roles_for({tiles + gap + 1, size_t(end - gap - 1)}).suffix;
-    return letters_for(prefix, suffix);
+    return gaps;
 }
 
-struct Board::RunStarts {
+struct Board::RunIndex {
+    struct GapRoles {
+        uint32_t prefix = absent_prefix;
+        uint32_t suffix = absent_suffix;
+    };
     const PerpendicularCheckTable &lookup;
-    uint32_t prefixes[BOARD_SIZE][BOARD_SIZE] = {};
-    uint32_t suffixes[BOARD_SIZE][BOARD_SIZE] = {};
+    GapRoles gaps[BOARD_SIZE][BOARD_SIZE];
 
-    RunStarts(const Row (&rows)[BOARD_SIZE], const PerpendicularCheckTable &lookup);
-};
-
-Board::RunStarts::RunStarts(const Row (&rows)[BOARD_SIZE], const PerpendicularCheckTable &lookup)
-    : lookup(lookup)
-{
-    for (int row = 0; row < BOARD_SIZE; ++row) {
-        uint16_t occupied = rows[row].occupiedMask;
-        for (int col = 0; col < BOARD_SIZE; ++col) {
-            int start = col;
-            char tiles[BOARD_SIZE];
-            while (occupied & (1u << col)) {
-                tiles[col - start] = char(rows[row].tiles >> row_tile_shift_at_col(col));
-                ++col;
-            }
-            if (col > start) {
-                auto roles = lookup.roles_for(std::string_view(tiles, col - start));
-                prefixes[row][start] = roles.prefix;
-                suffixes[row][start] = roles.suffix;
+    RunIndex(const Row (&rows)[BOARD_SIZE], const PerpendicularCheckTable &lookup) : lookup(lookup)
+    {
+        for (int row = 0; row < BOARD_SIZE; ++row) {
+            for (int col = 0; col < BOARD_SIZE; ++col) {
+                if (!occupied(rows[row], col)) continue;
+                const auto run = lookup.read_run(rows[row], col);
+                if (run.first > 0) gaps[row][run.first - 1].suffix = run.roles.suffix;
+                if (run.end < BOARD_SIZE) gaps[row][run.end].prefix = run.roles.prefix;
+                col = run.end;  // Skip the empty square after the run.
             }
         }
     }
-}
+};
 
 void Board::prepare_perpendicular_checks(const PerpendicularCheckTable &lookup)
 {
-    auto normal = std::make_shared<RunStarts>(rows, lookup);
-    perpendicular_runs = std::make_shared<RunStarts>(perpendicularRows, lookup);
+    auto normal = std::make_shared<RunIndex>(rows, lookup);
+    perpendicular_runs = std::make_shared<RunIndex>(perpendicularRows, lookup);
     normal_runs = std::move(normal);
 }
 
@@ -146,9 +143,6 @@ uint32_t Board::perpendicular_check_set(uint8_t row, uint8_t col) const
     if (!perpendicular_runs) {
         throw std::logic_error("Prepare perpendicular checks before querying the board");
     }
-    uint16_t occupied = perpendicularRows[col].occupiedMask;
-    uint16_t start = prefix_start_bit(occupied, (1u << row) >> 1);
-    uint32_t prefix = start ? perpendicular_runs->prefixes[col][__builtin_ctz(start)] : absent_prefix;
-    uint32_t suffix = (occupied & (1u << (row + 1))) ? perpendicular_runs->suffixes[col][row + 1] : absent_suffix;
-    return perpendicular_runs->lookup.letters_for(prefix, suffix);
+    const auto &gap = perpendicular_runs->gaps[col][row];
+    return perpendicular_runs->lookup.letters_for(gap.prefix, gap.suffix);
 }

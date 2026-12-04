@@ -40,7 +40,7 @@ build/qualification_worker: build/trace/qualification.o $(TRACE_OBJECTS)
 
 build/post_move/solver.o: src/solver.cpp
 	@mkdir -p $(@D)
-	$(CXX) $(CXXFLAGS) -DSCRABBLE_TRACE_ROW_REBUILDS -MMD -MP -c $< -o $@
+	$(CXX) $(CXXFLAGS) -DSCRABBLE_TRACE_ROW_REBUILDS -DSCRABBLE_TRACE_GAP_REFRESHES -MMD -MP -c $< -o $@
 
 build/post_move/%.o: bench/post_move_solve/%.cpp
 	@mkdir -p $(@D)

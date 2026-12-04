@@ -1,4 +1,5 @@
 #include "solver.h"
+#include "../bench/post_move_solve/prepared_position_snapshot.h"
 #include "perpendicular_checks.h"
 #include "solver_board_snapshot.h"
 #include "two_window_fixture.h"
@@ -191,25 +192,59 @@ static void applies_tiles_through_an_existing_letter_and_solves_another_rack()
     words.destroy();
 }
 
-static void extending_cat_to_cats_changes_the_check_before_the_c()
+static void advances_at_to_cat_to_cats_and_solves_two_racks_after_each_move()
 {
-    auto words = load_dictionary("AS\nCAT\nCATS\nSCAT\n");
+    auto words = load_dictionary("AS\nAT\nCAT\nCATS\nSCAT\n");
     const auto patterns = WordPatternTable::from_words(words);
     const PerpendicularCheckTable checks(words);
-    const SortedRack rack("AS");  // S can form SCAT before the move. SCATS is absent.
-    auto before = board_at(7, 7, {"CAT"});
-    auto after = board_at(7, 7, {"CATS"});
     for (bool transposed : {false, true}) {
-        if (transposed) {
-            before.swap_views();
-            after.swap_views();
-        }
+        auto at = board_at(7, 8, {"AT"});
+        if (transposed) at.swap_views();
+        PreparedPosition position(at, words, patterns, checks);
+        const auto crossing = transposed ? Direction::across : Direction::down;
+        auto advance = [&](std::vector<PlacedTile> move, Board after) {
+            if (transposed) {
+                after.swap_views();
+                for (auto &tile : move) std::swap(tile.row, tile.col);
+            }
+            const PreparedPosition fresh(after, words, patterns, checks);
+            const SortedRack as("AS"), ct("CT");
+            const auto first = apply_move_and_count(position, move, as);
+            const auto expected = count_moves(fresh, as);
+            assert(first.across == expected.across && first.down == expected.down);
+            const auto second = count_moves(position, ct);
+            const auto other = count_moves(fresh, ct);
+            assert(second.across == other.across && second.down == other.down);
+        };
+
+        advance({{7, 7, 'C'}}, board_at(7, 7, {"CAT"}));
+        assert(PreparedPositionSnapshot::check_set(position, crossing, 6, 7) == (1u << ('S' - 'A')));
+        advance({{7, 10, 'S'}}, board_at(7, 7, {"CATS"}));
+        assert(PreparedPositionSnapshot::check_set(position, crossing, 6, 7) == 0);
+        assert(PreparedPositionSnapshot::check_set(position, crossing, 11, 7) == 0);
+    }
+    words.destroy();
+}
+
+static void refreshes_both_sides_of_the_join_in_atlas()
+{
+    auto words = load_dictionary("AT\nAS\nATLAS\nATLAST\nTEN\nART\nNET\n");
+    const auto patterns = WordPatternTable::from_words(words);
+    const PerpendicularCheckTable checks(words);
+    for (bool transposed : {false, true}) {
+        auto before = board_at(7, 7, {"AT.A", ".E.R", ".NET"});
+        if (transposed) before.swap_views();
         PreparedPosition position(before, words, patterns, checks);
-        const PreparedPosition fresh(after, words, patterns, checks);
-        const PlacedTile s = transposed ? PlacedTile{10, 7, 'S'} : PlacedTile{7, 10, 'S'};
-        const auto counts = apply_move_and_count(position, {s}, rack);
-        const auto expected = count_moves(fresh, rack);
-        assert(counts.across == expected.across && counts.down == expected.down);
+        const auto crossing = transposed ? Direction::across : Direction::down;
+        const PlacedTile s = transposed ? PlacedTile{11, 7, 'S'} : PlacedTile{7, 11, 'S'};
+        apply_move_and_count(position, {s}, SortedRack("L"));
+        assert(PreparedPositionSnapshot::check_set(position, crossing, 9, 7) == (1u << ('L' - 'A')));
+
+        const PlacedTile l = transposed ? PlacedTile{9, 7, 'L'} : PlacedTile{7, 9, 'L'};
+        apply_move_and_count(position, {l}, SortedRack("T"));
+        assert(PreparedPositionSnapshot::check_set(position, crossing, 6, 7) == 0);
+        assert(PreparedPositionSnapshot::check_set(position, crossing, 12, 7) == (1u << ('T' - 'A')));
+        assert(PreparedPositionSnapshot::check_set(position, crossing, 9, 7) == PerpendicularCheckTable::all_letters);
     }
     words.destroy();
 }
@@ -235,7 +270,8 @@ int main(void)
     run_test("allows_window_ending_at_right_board_edge", allows_window_ending_at_right_board_edge);
     run_test("preserves_directional_counts_after_an_impossible_window", preserves_directional_counts_after_an_impossible_window);
     run_test("applies_tiles_through_an_existing_letter_and_solves_another_rack", applies_tiles_through_an_existing_letter_and_solves_another_rack);
-    run_test("extending_cat_to_cats_changes_the_check_before_the_c", extending_cat_to_cats_changes_the_check_before_the_c);
+    run_test("advances_at_to_cat_to_cats_and_solves_two_racks_after_each_move", advances_at_to_cat_to_cats_and_solves_two_racks_after_each_move);
+    run_test("refreshes_both_sides_of_the_join_in_atlas", refreshes_both_sides_of_the_join_in_atlas);
 
     return 0;
 }

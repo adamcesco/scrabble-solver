@@ -40,8 +40,8 @@ struct Board {
 
 private:
     friend struct SolverBoardSnapshot;
-    struct RunStarts;
-    std::shared_ptr<const RunStarts> normal_runs, perpendicular_runs;
+    struct RunIndex;
+    std::shared_ptr<const RunIndex> normal_runs, perpendicular_runs;
 };
 
 struct PatternRow {

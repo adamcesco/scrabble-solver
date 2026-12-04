@@ -54,6 +54,8 @@ private:
     std::array<View, 2> views;
 
     void rebuild_windows(Direction direction, uint8_t row);
+    void set_gap_check(Direction direction, uint8_t row, uint8_t col, uint32_t letters);
+    void refresh_checks(Direction direction, uint8_t row, uint16_t newly_occupied);
     friend struct PreparedPositionSnapshot;
     friend DirectionalCounts apply_move_and_count(PreparedPosition &, const std::vector<PlacedTile> &, SortedRack);
     friend DirectionalCounts count_moves(const PreparedPosition &, SortedRack);
