@@ -3,6 +3,7 @@
 .vscode/
 .scratch/
 docs/
+/bench/results/
 build/
 __pycache__/
 data/

@@ -15,7 +15,7 @@ from bench.measurement_support.revision_build import build_worker, git
 from .reference import CACHE, COHORTS, DICTIONARY, REVISION, ROOT
 
 
-REFERENCE_ARCHIVE = ROOT / "bench/results/selective-anagram/reference.tar.gz"
+REFERENCE_ARCHIVE = ROOT / "bench/fixtures/selective-anagram/reference.tar.gz"
 
 
 def read_decisions(path):

@@ -1,6 +1,6 @@
 # Historical solver benchmarks
 
-For the workers, scripts and Make targets described here, create a historical checkout with `git worktree add --detach ../scrabble-bench-history 2dde5e1`. Run the commands there using the recorded input files and any more specific revision named by the experiment. The result files in this directory retain their original run identifiers and provenance.
+For the workers, scripts and Make targets described here, create a historical checkout with `git worktree add --detach ../scrabble-bench-history 2dde5e1`. Run the commands there using the recorded input files and any more specific revision named by the experiment. The result links below point to the archived files in Git history.
 
 Run from the repository root with Python 3.10+ and the C++17 toolchain.
 
@@ -56,7 +56,7 @@ The build keeps each compiler and flag configuration in its own directory. Run `
 | Late pilot | 40 | 264.05 | 258.36 | +5.69 |
 | **Pilot, equal stage weights** | **120** | **389.93** | **396.83** | **−6.90** |
 
-With the full 191,852-word dictionary, one-gap added 6.90 µs per solve (1.8%) on the six pilot positions. It saved time on both late positions. The 95% stratified bootstrap interval for packed minus one-gap was −10.10 to −3.70 µs, averaging repetitions per game before resampling the two games per stage (20,000 draws, seed 15). The small fixture's 0.30 µs mean saving had a within-pair difference standard deviation of 2.75 µs. [Pilot pairs](results/window-pilot.csv) · [Fixture pairs](results/window-fixture.csv)
+With the full 191,852-word dictionary, one-gap added 6.90 µs per solve (1.8%) on the six pilot positions. It saved time on both late positions. The 95% stratified bootstrap interval for packed minus one-gap was −10.10 to −3.70 µs, averaging repetitions per game before resampling the two games per stage (20,000 draws, seed 15). The small fixture's 0.30 µs mean saving had a within-pair difference standard deviation of 2.75 µs. [Pilot pairs](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-pilot.csv) · [Fixture pairs](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-fixture.csv)
 
 Order affected these warm solves. Mean packed minus one-gap on the pilot was +1.25 µs with packed first and −15.05 µs with one-gap first. Each game contributed ten pairs in each order. The interval above describes variation across these six game means. Held-out games are needed to rank finalists.
 
@@ -70,7 +70,7 @@ Order affected these warm solves. Mean packed minus one-gap on the pilot was +1.
 | Packed scan → neighbor bits | 392.72 | 371.39 | +21.32 | +17.76 to +25.27 |
 | Empty bits → neighbor bits | 402.34 | 382.92 | +19.43 | +15.09 to +23.81 |
 
-Each row comes from its own paired run. Positive savings favor the challenger. Empty-bit iteration alone tied the packed scan at this precision. Filtering saved 4.8% against unfiltered bit iteration. The direct saving was 17.63 µs on the six pilot games (95% CI 10.68 to 24.57) and 19.88 µs on the 24 additional development games (14.89 to 24.99). An earlier build at `278b049` saved 9.19 µs in the direct comparison on the same games. [Scan vs. empty-bit pairs](results/window-packed-empty-bits.csv.gz) · [Scan vs. filtered pairs](results/window-packed-neighbor-bits.csv.gz) · [Direct filter pairs](results/window-empty-bits-neighbor-bits.csv.gz)
+Each row comes from its own paired run. Positive savings favor the challenger. Empty-bit iteration alone tied the packed scan at this precision. Filtering saved 4.8% against unfiltered bit iteration. The direct saving was 17.63 µs on the six pilot games (95% CI 10.68 to 24.57) and 19.88 µs on the 24 additional development games (14.89 to 24.99). An earlier build at `278b049` saved 9.19 µs in the direct comparison on the same games. [Scan vs. empty-bit pairs](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-packed-empty-bits.csv.gz) · [Scan vs. filtered pairs](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-packed-neighbor-bits.csv.gz) · [Direct filter pairs](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-empty-bits-neighbor-bits.csv.gz)
 
 The full-dictionary run used Clang 18.1.3 at `-O2 -march=x86-64` on logical CPU 2 of the i7-6700K. Each pairing has 40 repetitions per game, 20 in each order. Each game contributes its mean paired difference. Confidence intervals resample whole games within each stage (sorted by case name, 20,000 draws, seed 15) and weight early, middle and late equally. The 30 development games include the six pilot games and 24 separate Quackle games. The timing covers rack subsets, both views and restoration on a prepared board.
 
@@ -83,7 +83,7 @@ The separate trace counted calls during mask construction. The last column count
 | Late | 8,361 | 4,621 | 3,740 | 666 / 3,063 |
 | **All** | **28,639** | **13,076** | **15,563 (54.3%)** | **2,425 / 9,184 (26.4%)** |
 
-Filtering also removes the skipped squares’ descriptors from the per-word loop. All three constructors still visited 49,421 groups, produced 72,530 candidate decisions and ran 40,724 individual word checks. Across and down totals are available for each stage. [Development workload and lookup counts](results/window-workload.json)
+Filtering also removes the skipped squares’ descriptors from the per-word loop. All three constructors still visited 49,421 groups, produced 72,530 candidate decisions and ran 40,724 individual word checks. Across and down totals are available for each stage. [Development workload and lookup counts](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-workload.json)
 
 The production solver translation unit’s `.text` section matched the pre-experiment build byte for byte with the measured flags. In the linked worker, both bit constructors select the lowest set bit before calling `Board::perpendicular_check_set`. The filtered constructor intersects the mask with the row union and jumps over that loop when the result is zero.
 
@@ -104,7 +104,7 @@ python3 -m bench.window_counters.window_profile > build/window-workload.json
 
 ### Reuse perpendicular-check sets across overlapping windows
 
-On 30 development games, `row-cache` saved **8.81 µs per complete solve (2.25%)** against `packed`. Both counters scan every gap when a window first reaches a matching group. The cache stores the first result for each queried column in the current row and board view. A separate validity bit lets it reuse an empty set. The timed worker initializes the validity mask for each row and tests it on every request. [Raw paired solves](results/window-packed-row-cache.csv.gz)
+On 30 development games, `row-cache` saved **8.81 µs per complete solve (2.25%)** against `packed`. Both counters scan every gap when a window first reaches a matching group. The cache stores the first result for each queried column in the current row and board view. A separate validity bit lets it reuse an empty set. The timed worker initializes the validity mask for each row and tests it on every request. [Raw paired solves](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-packed-row-cache.csv.gz)
 
 | Stage | Packed (µs/solve) | Row cache (µs/solve) | Paired saving (µs/solve) |
 | --- | ---: | ---: | ---: |
@@ -115,7 +115,7 @@ On 30 development games, `row-cache` saved **8.81 µs per complete solve (2.25%)
 
 The 95% game-level interval for the saving was **5.43 to 12.12 µs**. The six pilot games saved 13.10 µs (95% CI 10.20 to 16.01), and the 24 additional games saved 7.74 µs (4.08 to 11.59). Each game contributed 40 pairs, 20 in each order, on logical CPU 2 of the i7-6700K with Clang 18.1.3 at `-O2 -march=x86-64` and the full project dictionary. Intervals resample mean paired differences by game within each stage, sorted by case name, with 20,000 draws and seed 15. The earlier implementation at `1ca4ce2` saved 11.14 µs on the same games (95% CI 6.21 to 16.36). Both counters agreed with place-and-restore on all 72,530 candidate decisions and all release runs returned the qualified directional counts.
 
-The separate diagnostic run counted **23,539 hits on 28,639 requests (82.2%)**. Each miss was the first request for its square in that row and view. Both counters visited the same 49,421 matching groups and performed the same 40,724 individual word checks. Reuse removes repeated lookups during mask construction, which accounts for one part of the solve. [Per-row distributions by stage and direction](results/window-workload.json)
+The separate diagnostic run counted **23,539 hits on 28,639 requests (82.2%)**. Each miss was the first request for its square in that row and view. Both counters visited the same 49,421 matching groups and performed the same 40,724 individual word checks. Reuse removes repeated lookups during mask construction, which accounts for one part of the solve. [Per-row distributions by stage and direction](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-workload.json)
 
 | Stage | Requests | Distinct squares summed over rows | Mean distinct squares per row | Cache hits | Rows with zero requests |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -142,16 +142,16 @@ The first three comparisons isolate construction timing, ending the scan, and en
 
 | Control → challenger | Control µs/solve | Challenger µs/solve | Paired saving µs/solve (95% CI) | Raw pairs |
 | --- | ---: | ---: | ---: | --- |
-| `packed` → `eager` | 399.16 | 399.44 | −0.28 (−3.59 to +2.99) | [CSV](results/window-packed-eager.csv.gz) |
-| `packed` → `stop-gap` | 407.24 | 403.88 | +3.35 (−3.37 to +8.11) | [CSV](results/window-packed-stop-gap.csv.gz) |
-| `stop-gap` → `stop-window` | 404.29 | 361.88 | +42.40 (+33.53 to +51.32) | [CSV](results/window-stop-gap-stop-window.csv.gz) |
-| `packed` → `stop-window` | 403.09 | 349.14 | +53.94 (+43.57 to +63.86) | [CSV](results/window-packed-stop-window.csv.gz) |
+| `packed` → `eager` | 399.16 | 399.44 | −0.28 (−3.59 to +2.99) | [CSV](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-packed-eager.csv.gz) |
+| `packed` → `stop-gap` | 407.24 | 403.88 | +3.35 (−3.37 to +8.11) | [CSV](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-packed-stop-gap.csv.gz) |
+| `stop-gap` → `stop-window` | 404.29 | 361.88 | +42.40 (+33.53 to +51.32) | [CSV](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-stop-gap-stop-window.csv.gz) |
+| `packed` → `stop-window` | 403.09 | 349.14 | +53.94 (+43.57 to +63.86) | [CSV](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-packed-stop-window.csv.gz) |
 
 The intervals for eager construction and for stopping only the scan include zero, leaving both tied with packed at the measured precision. Clang inlined the eager group visitor and emitted a call to the packed visitor in both matching loops. Ending the group search saved 42.40 µs per solve against its immediate control. This saving was 33.23 µs on the six pilot games and 44.70 µs on the other 24 development games. The direct comparison with packed saved 13.4%. Each row uses its own paired differences before rounding.
 
 The four runs used the full project dictionary, Clang 18.1.3 with `-O2 -march=x86-64`, and logical CPU 2 of the i7-6700K. Each row summarizes 1,200 pairs over 30 development games, with two warm-ups per counter and 20 measured pairs per game in each order. For each interval, games are sorted by case name within stage. The bootstrap resamples their paired means within stage, gives each stage equal weight, and uses 20,000 draws with seed 15. Every release observation returned the qualified across and down counts.
 
-The untimed trace counted one mask per construction and one lookup per queried gap. The 5,732 windows whose pattern had no dictionary match never reached construction. The other 18,030 windows broke down as follows. [Development diagnostics by stage](results/window-workload.json)
+The untimed trace counted one mask per construction and one lookup per queried gap. The 5,732 windows whose pattern had no dictionary match never reached construction. The other 18,030 windows broke down as follows. [Development diagnostics by stage](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-workload.json)
 
 | Window outcome | Windows | Masks, eager / lazy | Eager lookups | Packed lookups | Stop-gap or stop-window lookups |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -189,23 +189,23 @@ Checking every matched subset’s alphabet cost 5.70 µs relative to `rack`. Add
 
 | Control → challenger | Control µs/solve | Challenger µs/solve | Paired saving µs/solve (95% CI) | Raw pairs |
 | --- | ---: | ---: | ---: | --- |
-| `packed` → `all-letters` | 410.05 | 344.46 | +65.59 (+52.08 to +80.13) | [CSV](results/window-packed-all-letters.csv.gz) |
-| `stop-window` → `all-letters` | 341.67 | 335.62 | +6.05 (+3.46 to +8.84) | [CSV](results/window-stop-window-all-letters.csv.gz) |
-| `all-letters` → `rack` | 340.51 | 316.37 | +24.14 (+19.04 to +29.35) | [CSV](results/window-all-letters-rack.csv.gz) |
-| `packed` → `rack` | 397.55 | 312.44 | +85.11 (+69.49 to +100.35) | [CSV](results/window-packed-rack.csv.gz) |
-| `stop-window` → `rack` | 345.41 | 312.28 | +33.13 (+27.32 to +39.12) | [CSV](results/window-stop-window-rack.csv.gz) |
-| `packed` → `subset` | 399.01 | 323.79 | +75.22 (+61.04 to +89.25) | [CSV](results/window-packed-subset.csv.gz) |
-| `rack` → `subset` | 323.78 | 329.48 | −5.70 (−9.15 to −1.74) | [CSV](results/window-rack-subset.csv.gz) |
-| `packed` → `subset-capacity` | 404.90 | 321.59 | +83.31 (+67.42 to +100.20) | [CSV](results/window-packed-subset-capacity.csv.gz) |
-| `subset` → `subset-capacity` | 393.59 | 389.59 | +4.01 (+1.23 to +6.82) | [CSV](results/window-subset-subset-capacity.csv.gz) |
-| `rack` → `subset-capacity` | 337.43 | 341.24 | −3.80 (−8.55 to +0.64) | [CSV](results/window-rack-subset-capacity.csv.gz) |
-| `packed` → `subset-multi` | 402.15 | 322.79 | +79.36 (+64.40 to +94.25) | [CSV](results/window-packed-subset-multi.csv.gz) |
-| `rack` → `subset-multi` | 314.67 | 319.83 | −5.16 (−7.37 to −2.93) | [CSV](results/window-rack-subset-multi.csv.gz) |
-| `subset-multi` → `subset-capacity` | 314.98 | 315.36 | −0.38 (−2.61 to +1.72) | [CSV](results/window-subset-multi-subset-capacity.csv.gz) |
+| `packed` → `all-letters` | 410.05 | 344.46 | +65.59 (+52.08 to +80.13) | [CSV](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-packed-all-letters.csv.gz) |
+| `stop-window` → `all-letters` | 341.67 | 335.62 | +6.05 (+3.46 to +8.84) | [CSV](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-stop-window-all-letters.csv.gz) |
+| `all-letters` → `rack` | 340.51 | 316.37 | +24.14 (+19.04 to +29.35) | [CSV](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-all-letters-rack.csv.gz) |
+| `packed` → `rack` | 397.55 | 312.44 | +85.11 (+69.49 to +100.35) | [CSV](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-packed-rack.csv.gz) |
+| `stop-window` → `rack` | 345.41 | 312.28 | +33.13 (+27.32 to +39.12) | [CSV](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-stop-window-rack.csv.gz) |
+| `packed` → `subset` | 399.01 | 323.79 | +75.22 (+61.04 to +89.25) | [CSV](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-packed-subset.csv.gz) |
+| `rack` → `subset` | 323.78 | 329.48 | −5.70 (−9.15 to −1.74) | [CSV](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-rack-subset.csv.gz) |
+| `packed` → `subset-capacity` | 404.90 | 321.59 | +83.31 (+67.42 to +100.20) | [CSV](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-packed-subset-capacity.csv.gz) |
+| `subset` → `subset-capacity` | 393.59 | 389.59 | +4.01 (+1.23 to +6.82) | [CSV](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-subset-subset-capacity.csv.gz) |
+| `rack` → `subset-capacity` | 337.43 | 341.24 | −3.80 (−8.55 to +0.64) | [CSV](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-rack-subset-capacity.csv.gz) |
+| `packed` → `subset-multi` | 402.15 | 322.79 | +79.36 (+64.40 to +94.25) | [CSV](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-packed-subset-multi.csv.gz) |
+| `rack` → `subset-multi` | 314.67 | 319.83 | −5.16 (−7.37 to −2.93) | [CSV](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-rack-subset-multi.csv.gz) |
+| `subset-multi` → `subset-capacity` | 314.98 | 315.36 | −0.38 (−2.61 to +1.72) | [CSV](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-subset-multi-subset-capacity.csv.gz) |
 
 Each row uses 1,200 full-dictionary pairs on the 30 development games, including 13 racks with repeated letters. Clang 18.1.3 compiled the release worker for portable x86-64 at `-O2`. The pairs ran on logical CPU 2 of the i7-6700K, with two warm-ups per counter and 20 measured pairs per game in each order. The interval resamples paired game means within stage, sorted by case name, with 20,000 draws and seed 15. Early, middle and late games have equal stage weight. Each saving comes from its own paired run. Positive savings favor the challenger.
 
-The untimed qualifier matched all 72,530 candidate decisions against place-and-restore for every counter, including rejected groups skipped by release. Each timed observation returned the qualified across and down counts. The table counts a word read when the solver has to fetch a candidate to check its gap letters. The last column measures avoided reads against the 40,724 in both `packed` and `stop-window`. [Diagnostics by stage and group size](results/window-workload.json)
+The untimed qualifier matched all 72,530 candidate decisions against place-and-restore for every counter, including rejected groups skipped by release. Each timed observation returned the qualified across and down counts. The table counts a word read when the solver has to fetch a candidate to check its gap letters. The last column measures avoided reads against the 40,724 in both `packed` and `stop-window`. [Diagnostics by stage and group size](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-workload.json)
 
 | Counter | Windows ruled out | Groups rejected by window | Groups rejected by subset (disjoint / capacity) | Satisfied gaps dropped (window / group) | Word reads | Reads avoided |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -247,11 +247,11 @@ Dropping unrestricted gaps while checking every candidate saved **8.74 µs/solve
 
 | Paired comparison | Control µs/solve | Challenger µs/solve | Paired saving µs/solve (95% CI) | Raw pairs |
 | --- | ---: | ---: | ---: | --- |
-| `stop-window` → `constrained-only` | 365.21 | 356.47 | +8.74 (+5.51 to +12.07) | [CSV](results/window-constrained-gaps/stop-window-constrained-only.csv.gz) |
-| `constrained-only` → `all-letters` | 337.13 | 337.42 | -0.29 (-2.79 to +2.22) | [CSV](results/window-constrained-gaps/constrained-only-all-letters.csv.gz) |
-| `packed` → `constrained-only` | 406.05 | 350.77 | +55.28 (+44.81 to +65.51) | [CSV](results/window-constrained-gaps/packed-constrained-only.csv.gz) |
-| `packed` → `all-letters` | 399.32 | 345.78 | +53.54 (+43.26 to +63.68) | [CSV](results/window-constrained-gaps/packed-all-letters.csv.gz) |
-| `packed` → `stop-window` | 394.86 | 346.41 | +48.45 (+38.47 to +58.15) | [CSV](results/window-constrained-gaps/packed-stop-window.csv.gz) |
+| `stop-window` → `constrained-only` | 365.21 | 356.47 | +8.74 (+5.51 to +12.07) | [CSV](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-constrained-gaps/stop-window-constrained-only.csv.gz) |
+| `constrained-only` → `all-letters` | 337.13 | 337.42 | -0.29 (-2.79 to +2.22) | [CSV](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-constrained-gaps/constrained-only-all-letters.csv.gz) |
+| `packed` → `constrained-only` | 406.05 | 350.77 | +55.28 (+44.81 to +65.51) | [CSV](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-constrained-gaps/packed-constrained-only.csv.gz) |
+| `packed` → `all-letters` | 399.32 | 345.78 | +53.54 (+43.26 to +63.68) | [CSV](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-constrained-gaps/packed-all-letters.csv.gz) |
+| `packed` → `stop-window` | 394.86 | 346.41 | +48.45 (+38.47 to +58.15) | [CSV](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-constrained-gaps/packed-stop-window.csv.gz) |
 
 All five comparisons used the same Clang 18.1.3 worker at `-O2 -march=x86-64`, the full dictionary and logical CPU 2 on the i7-6700K. Each pair ran 40 times per game, 20 in each order, on the 30 development games. The interval resamples paired game means within each stage (20,000 draws, seed 15) and weights early, middle and late equally. Positive savings favor the challenger.
 
@@ -262,7 +262,7 @@ All five comparisons used the same Clang 18.1.3 worker at `-O2 -march=x86-64`, t
 | `constrained-only` | 8,034 | 0.87 | 40,724 | 8,373 |
 | `all-letters` | 8,034 | 0.87 | 32,351 | 8,373 |
 
-The denominator is the 9,184 windows that built a mask. The original empty-square count selects the rack subsets even when every descriptor drops out. All three stopping counters made 24,295 square lookups and rejected the same 3,246 impossible windows. Each stopped before storing the first empty perpendicular-check set and skipped the remaining matching groups. The totals include descriptors written before that stop. The fixed array still has room for seven descriptors. The qualifier matched all 72,530 candidate decisions, including multiplicity, in both directions. Every release observation returned its qualified counts. [Diagnostics by stage](results/window-workload.json)
+The denominator is the 9,184 windows that built a mask. The original empty-square count selects the rack subsets even when every descriptor drops out. All three stopping counters made 24,295 square lookups and rejected the same 3,246 impossible windows. Each stopped before storing the first empty perpendicular-check set and skipped the remaining matching groups. The totals include descriptors written before that stop. The fixed array still has room for seven descriptors. The qualifier matched all 72,530 candidate decisions, including multiplicity, in both directions. Every release observation returned its qualified counts. [Diagnostics by stage](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-workload.json)
 
 The linked worker shows where the candidate word reads disappear. With all gaps unrestricted, `stop-window` loads each word ID and dictionary pointer because its descriptor count is positive. The three counters share a scan that tests the lookup result directly. The retention test in the two filtered counters compares it with the constant A–Z mask. The historical rack comparison above used the runtime alphabet control from `9cd995d`. In `constrained-only`, Clang tests the retained count inside the candidate loop before loading the ID or pointer. Dropping the descriptors therefore skips those loads for 8,373 candidates while still iterating over each one. `all-letters` skips the entire loop for the same 7,487 groups, including 6,693 singletons. Bulk counting removes a further 8,373 iterations and zero additional word-ID or dictionary-pointer loads in this build.
 
@@ -288,8 +288,8 @@ Separate offset and letter-mask arrays saved **3.64 µs/solve** against the curr
 
 | Layout paired with `packed` | Packed µs/solve | Layout µs/solve | Paired saving µs/solve (95% CI) | Raw pairs |
 | --- | ---: | ---: | ---: | --- |
-| `gap-u32` | 419.73 | 417.74 | +1.99 (−3.75 to +9.59) | [CSV](results/window-gap-layouts/packed-gap-u32.csv.gz) |
-| `gap-arrays` | 398.06 | 394.43 | +3.64 (+1.13 to +5.69) | [CSV](results/window-gap-layouts/packed-gap-arrays.csv.gz) |
+| `gap-u32` | 419.73 | 417.74 | +1.99 (−3.75 to +9.59) | [CSV](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-gap-layouts/packed-gap-u32.csv.gz) |
+| `gap-arrays` | 398.06 | 394.43 | +3.64 (+1.13 to +5.69) | [CSV](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-gap-layouts/packed-gap-arrays.csv.gz) |
 
 Each row used the same Clang 18.1.3 worker at `-O2 -march=x86-64` on logical CPU 2 of the i7-6700K with the full 191,852-word dictionary. Each of the 30 development games ran 40 pairs, 20 in each order, with two warm-ups per counter per pair. Positive savings favor the alternative. The interval resamples whole-game paired means within stage (20,000 draws, seed 15) and weights the three stages equally. On the six pilot games, paired savings were −4.72 µs for the 32-bit layout and +2.82 µs for separate arrays. On the other 24 games they were +3.67 and +3.84 µs, respectively.
 
@@ -332,15 +332,15 @@ Checking every gap in offset order saved **17.26 µs/solve** against early exit 
 
 | Control | Challenger | Control µs/solve | Challenger µs/solve | Paired saving µs/solve (95% CI) | Raw pairs |
 | --- | --- | ---: | ---: | ---: | --- |
-| `packed` | `early-exit` | 396.18 | 402.48 | -6.30 (-9.68 to -3.17) | [CSV](results/window-gap-order/packed-early-exit.csv.gz) |
-| `early-exit` | `all-checks` | 410.60 | 393.34 | +17.26 (+12.09 to +22.47) | [CSV](results/window-gap-order/early-exit-all-checks.csv.gz) |
-| `early-exit` | `selective-first` | 401.21 | 401.40 | -0.19 (-4.01 to +3.45) | [CSV](results/window-gap-order/early-exit-selective-first.csv.gz) |
-| `packed` | `all-checks` | 388.79 | 378.54 | +10.25 (+5.98 to +14.61) | [CSV](results/window-gap-order/packed-all-checks.csv.gz) |
-| `packed` | `selective-first` | 399.57 | 402.87 | -3.30 (-6.54 to -0.16) | [CSV](results/window-gap-order/packed-selective-first.csv.gz) |
+| `packed` | `early-exit` | 396.18 | 402.48 | -6.30 (-9.68 to -3.17) | [CSV](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-gap-order/packed-early-exit.csv.gz) |
+| `early-exit` | `all-checks` | 410.60 | 393.34 | +17.26 (+12.09 to +22.47) | [CSV](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-gap-order/early-exit-all-checks.csv.gz) |
+| `early-exit` | `selective-first` | 401.21 | 401.40 | -0.19 (-4.01 to +3.45) | [CSV](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-gap-order/early-exit-selective-first.csv.gz) |
+| `packed` | `all-checks` | 388.79 | 378.54 | +10.25 (+5.98 to +14.61) | [CSV](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-gap-order/packed-all-checks.csv.gz) |
+| `packed` | `selective-first` | 399.57 | 402.87 | -3.30 (-6.54 to -0.16) | [CSV](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-gap-order/packed-selective-first.csv.gz) |
 
 All four counters build the packed descriptors once, on the first matching group, and retain every gap. A window with an empty mask rejects whole groups before word inspection. The production `packed` loop skips the word-byte load when the mask permits every letter. The `early-exit` control reads the letter and tests its bit at every visited gap. Both `all-checks` and `selective-first` use this same membership test. The former accumulates all results in offset order. The latter uses early exit after a stable insertion sort by number of allowed letters, breaking ties by original offset. The timed solve pays for ordering each constructed window, including impossible windows.
 
-The initial run used six pilot games with four pairs per game. Each row above compares the same 30 development positions (including the pilot six) on logical CPU 2 of the i7-6700K, using Clang 18.1.3 at `-O2 -march=x86-64` and the full 191,852-word dictionary. Each position ran 40 pairs, 20 in each order, with two warm-ups per counter per pair. Savings subtract the challenger from its paired control. The 95% interval resamples game means within stage (20,000 draws, seed 15) and gives early, middle and late games equal weight. [Initial pilot pairs](results/window-gap-order/pilot.csv.gz)
+The initial run used six pilot games with four pairs per game. Each row above compares the same 30 development positions (including the pilot six) on logical CPU 2 of the i7-6700K, using Clang 18.1.3 at `-O2 -march=x86-64` and the full 191,852-word dictionary. Each position ran 40 pairs, 20 in each order, with two warm-ups per counter per pair. Savings subtract the challenger from its paired control. The 95% interval resamples game means within stage (20,000 draws, seed 15) and gives early, middle and late games equal weight. [Initial pilot pairs](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-gap-order/pilot.csv.gz)
 
 On the 24 development games outside the pilot, `selective-first` tied both controls. Its paired saving was +0.63 µs/solve against `early-exit` (95% CI −3.00 to +4.18) and −2.46 µs/solve against `packed` (−5.96 to +0.93). The six pilot games in the same run gave −3.48 and −6.64 µs/solve, respectively.
 
@@ -353,7 +353,7 @@ The paired mean savings against `early-exit` varied by game stage.
 
 #### Untimed gap checks
 
-The independent place-and-restore validator qualified 72,530 candidate decisions per counter across both views, including duplicates. The window masks ruled out 31,806 candidates before any word check. Of the 40,724 candidates that entered the gap loop, 12,939 passed and 27,785 failed. All release observations returned the qualified directional counts. The crossing fixture exercises a word that passes every gap, failures only at the first or last gap, and a word that fails both. [Development diagnostics by stage](results/window-gap-order/profile.json)
+The independent place-and-restore validator qualified 72,530 candidate decisions per counter across both views, including duplicates. The window masks ruled out 31,806 candidates before any word check. Of the 40,724 candidates that entered the gap loop, 12,939 passed and 27,785 failed. All release observations returned the qualified directional counts. The crossing fixture exercises a word that passes every gap, failures only at the first or last gap, and a word that fails both. [Development diagnostics by stage](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-gap-order/profile.json)
 
 | Counter | Gap visits | Visits per candidate | Visits per candidate entering the loop |
 | --- | ---: | ---: | ---: |
@@ -408,20 +408,20 @@ In a separate comparison, `singleton-mask` and `singleton-byte` prepare a requir
 
 | Control | Challenger | Control / challenger (µs/solve) | Saving (95% CI) | Saving on 24 games outside pilot (95% CI) |
 | --- | --- | ---: | ---: | ---: |
-| `packed` | [`scalar-general`](results/window-scalar/packed-scalar-general.csv.gz) | 394.04 / 335.32 | +58.73 (+48.46 to +68.62) | +59.36 (+47.11 to +71.00) |
-| `packed` | [`scalar-1-2`](results/window-scalar/packed-scalar-1-2.csv.gz) | 429.48 / 365.25 | +64.23 (+52.20 to +76.54) | +65.74 (+51.51 to +80.20) |
-| `scalar-general` | [`scalar-1-2`](results/window-scalar/scalar-general-scalar-1-2.csv.gz) | 332.51 / 331.80 | +0.71 (-2.26 to +3.69) | +0.30 (-3.22 to +3.89) |
-| `packed` | [`singleton-mask`](results/window-scalar/packed-singleton-mask.csv.gz) | 392.98 / 336.67 | +56.31 (+45.04 to +67.36) | +58.15 (+44.53 to +71.39) |
-| `scalar-general` | [`singleton-mask`](results/window-scalar/scalar-general-singleton-mask.csv.gz) | 337.66 / 339.75 | -2.09 (-4.63 to +0.09) | -2.76 (-5.69 to -0.32) |
-| `packed` | [`singleton-byte`](results/window-scalar/packed-singleton-byte.csv.gz) | 392.23 / 334.56 | +57.68 (+47.18 to +67.88) | +58.73 (+46.22 to +70.93) |
-| `scalar-general` | [`singleton-byte`](results/window-scalar/scalar-general-singleton-byte.csv.gz) | 346.28 / 347.05 | -0.77 (-3.08 to +1.72) | -2.28 (-4.39 to -0.24) |
-| `singleton-mask` | [`singleton-byte`](results/window-scalar/singleton-mask-singleton-byte.csv.gz) | 343.62 / 346.23 | -2.61 (-4.78 to -0.50) | -2.44 (-4.70 to -0.15) |
+| `packed` | [`scalar-general`](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-scalar/packed-scalar-general.csv.gz) | 394.04 / 335.32 | +58.73 (+48.46 to +68.62) | +59.36 (+47.11 to +71.00) |
+| `packed` | [`scalar-1-2`](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-scalar/packed-scalar-1-2.csv.gz) | 429.48 / 365.25 | +64.23 (+52.20 to +76.54) | +65.74 (+51.51 to +80.20) |
+| `scalar-general` | [`scalar-1-2`](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-scalar/scalar-general-scalar-1-2.csv.gz) | 332.51 / 331.80 | +0.71 (-2.26 to +3.69) | +0.30 (-3.22 to +3.89) |
+| `packed` | [`singleton-mask`](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-scalar/packed-singleton-mask.csv.gz) | 392.98 / 336.67 | +56.31 (+45.04 to +67.36) | +58.15 (+44.53 to +71.39) |
+| `scalar-general` | [`singleton-mask`](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-scalar/scalar-general-singleton-mask.csv.gz) | 337.66 / 339.75 | -2.09 (-4.63 to +0.09) | -2.76 (-5.69 to -0.32) |
+| `packed` | [`singleton-byte`](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-scalar/packed-singleton-byte.csv.gz) | 392.23 / 334.56 | +57.68 (+47.18 to +67.88) | +58.73 (+46.22 to +70.93) |
+| `scalar-general` | [`singleton-byte`](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-scalar/scalar-general-singleton-byte.csv.gz) | 346.28 / 347.05 | -0.77 (-3.08 to +1.72) | -2.28 (-4.39 to -0.24) |
+| `singleton-mask` | [`singleton-byte`](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-scalar/singleton-mask-singleton-byte.csv.gz) | 343.62 / 346.23 | -2.61 (-4.78 to -0.50) | -2.44 (-4.70 to -0.15) |
 
-Each row is a separate paired experiment on the same 30 development games. A positive saving favors the challenger. The six-game pilot ran first with four pairs per game. The development run used 40 pairs per game, 20 in each order, with two warm-ups per counter per pair. Both sides used the full 191,852-word dictionary, Clang 18.1.3 with `-O2 -march=x86-64`, and logical CPU 2 on the i7-6700K. The interval resamples paired game means within each stage, sorted by case name, with 20,000 draws and seed 15. Early, middle and late games have equal weight. [Initial pilot pairs](results/window-scalar/pilot.csv.gz)
+Each row is a separate paired experiment on the same 30 development games. A positive saving favors the challenger. The six-game pilot ran first with four pairs per game. The development run used 40 pairs per game, 20 in each order, with two warm-ups per counter per pair. Both sides used the full 191,852-word dictionary, Clang 18.1.3 with `-O2 -march=x86-64`, and logical CPU 2 on the i7-6700K. The interval resamples paired game means within each stage, sorted by case name, with 20,000 draws and seed 15. Early, middle and late games have equal weight. [Initial pilot pairs](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-scalar/pilot.csv.gz)
 
 #### Candidate paths
 
-The place-and-restore qualifier matched all 72,530 candidate decisions per counter, including duplicates and both directions. Of the 32,351 words that needed a constrained-gap check, 12,499 had one gap (38.6%) and 10,765 had two (33.3%). These were the two most frequent counts in the development profile. The general loop handled the remaining 9,087 words, with 6,580 at three gaps, 2,175 at four, 313 at five and 19 at six. [Untimed profile by stage](results/window-scalar/profile.json)
+The place-and-restore qualifier matched all 72,530 candidate decisions per counter, including duplicates and both directions. Of the 32,351 words that needed a constrained-gap check, 12,499 had one gap (38.6%) and 10,765 had two (33.3%). These were the two most frequent counts in the development profile. The general loop handled the remaining 9,087 words, with 6,580 at three gaps, 2,175 at four, 313 at five and 19 at six. [Untimed profile by stage](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-scalar/profile.json)
 
 | Path | `scalar-general` | `scalar-1-2` | `singleton-mask` / `singleton-byte` |
 | --- | ---: | ---: | ---: |
@@ -479,11 +479,11 @@ objdump -d -C -M intel "$tools/window_worker" > build/scalar.asm
 
 ### Compare bounded SIMD and batched candidate loads
 
-The experiment compares AVX2 checks across four gaps in one word with scalar staging of two or four word pointers. The report gives paired solve times, eligible groups, scalar-tail frequencies, linked memory widths and rerun commands. [Bounded SIMD and batched loads](results/window-batches/README.md)
+The experiment compares AVX2 checks across four gaps in one word with scalar staging of two or four word pointers. The report gives paired solve times, eligible groups, scalar-tail frequencies, linked memory widths and rerun commands. [Bounded SIMD and batched loads](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-batches/README.md)
 
 ### Window-counter finalists
 
-The development report compares five combinations with their constituents and the matched packed baseline, then freezes the portable and Skylake counters and builds for held-out confirmation. [Development results and finalist freeze](results/window-finalists/README.md)
+The development report compares five combinations with their constituents and the matched packed baseline, then freezes the portable and Skylake counters and builds for held-out confirmation. [Development results and finalist freeze](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-finalists/README.md)
 
 ### Profile the development workload and export reserved games
 
@@ -507,7 +507,7 @@ Each of the 30 development games contributes one turn. Within each stage, develo
 
 The two zero-group columns together cover every visited window with zero candidates. Each group visit contributes its full word range to candidate words, including words rejected by an impossible gap. Individual checks count actual calls to the per-word acceptance test. Windows with exactly one empty square accounted for 467 early candidates (2.3%), 986 middle (2.8%) and 1,047 late (6.0%). Packed already ruled out some of these in bulk. The one-gap shortcut avoided 445, 890 and 859 additional individual checks, respectively.
 
-The JSON gives exact frequency tables by stage and counter for empty squares, constrained gaps and candidates per window. It keeps windows with matching groups, patterns with no matching rack subset and patterns with no dictionary match separate. A constrained gap is an empty square whose perpendicular-check set permits fewer than 26 letters, including zero. The qualifier inspects those squares after the traced solve, so these diagnostic lookups preserve the baseline lookup check. The `groups_by_size` table gives visits, candidate words and individual checks for each group size. [Full development profile](results/window-workload.json)
+The JSON gives exact frequency tables by stage and counter for empty squares, constrained gaps and candidates per window. It keeps windows with matching groups, patterns with no matching rack subset and patterns with no dictionary match separate. A constrained gap is an empty square whose perpendicular-check set permits fewer than 26 letters, including zero. The qualifier inspects those squares after the traced solve, so these diagnostic lookups preserve the baseline lookup check. The `groups_by_size` table gives visits, candidate words and individual checks for each group size. [Full development profile](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/window-workload.json)
 
 ### Reproduce the historical single-counter run
 
@@ -677,7 +677,7 @@ Each entry is an arithmetic mean over the 20 pairs. The last column gives the sa
 
 Both validators agreed on all square masks and all 76 directional candidate decisions across the three measured board/rack combinations. ART on the first board accepted 6 of 28 across and 6 of 26 down. RT on the new board accepted 2 of 4 across and 1 of 5 down. RST on that board accepted 3 of 6 across and 1 of 7 down.
 
-The shared pattern-table phases took 90–93% of mean first-board time across the four validator/cache combinations. First-board paired differences had both signs under each cache condition. These observations describe the seven-word fixture. [Per-case measurements and phase times](results/paired-fixture.csv)
+The shared pattern-table phases took 90–93% of mean first-board time across the four validator/cache combinations. First-board paired differences had both signs under each cache condition. These observations describe the seven-word fixture. [Per-case measurements and phase times](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/paired-fixture.csv)
 
 ## Measure peak and retained memory
 
@@ -701,7 +701,7 @@ The worker forwards the solver's `malloc`, `calloc`, scalar `new` and correspond
 
 ### Full dictionary, sample board
 
-In two matched pairs, all four workers loaded the same 13,639,098,672-byte pattern cache for the 191,852-word dictionary and counted 254 across and 102 down with rack `ABFHIKU`. The workers used the same executable, built with Ubuntu Clang 18.1.3 at `-O2` on x86-64 Linux on WSL2 with glibc 2.39. [Paired byte measurements and input fingerprints](results/memory-sample.csv)
+In two matched pairs, all four workers loaded the same 13,639,098,672-byte pattern cache for the 191,852-word dictionary and counted 254 across and 102 down with rack `ABFHIKU`. The workers used the same executable, built with Ubuntu Clang 18.1.3 at `-O2` on x86-64 Linux on WSL2 with glibc 2.39. [Paired byte measurements and input fingerprints](https://github.com/adamcesco/scrabble-solver/blob/8fe593984411c854d28d785ad0a06787a9e39d1f/bench/results/memory-sample.csv)
 
 | Bytes | Original | Packed | Packed − original |
 | --- | ---: | ---: | ---: |

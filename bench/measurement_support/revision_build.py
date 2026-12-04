@@ -1,5 +1,4 @@
 """Build a measurement worker with the solver and driver belonging to its Git revision."""
-import json
 import subprocess
 from pathlib import Path
 
@@ -40,10 +39,13 @@ def build_worker(target, revision, name, *, shared_driver=None, extra_flags=()):
             flags.extend(["-Itests", "-DSCRABBLE_TRACE_PLACEMENTS", "-UNDEBUG"])
             sources.append("tests/placement_trace.cpp")
     else:
-        # Reuse the recorded build inputs and matching driver for pre-refactor measurements.
+        # Inputs from rack_neighbor_build.py at the pinned pre-refactor baseline.
+        sources = [
+            "src/board.cpp", "src/perpendicular_checks.cpp", "src/word_table.cpp",
+            "src/word_pattern_table.cpp", "src/utils.cpp", "src/solvers/shared/rack_subsets.cpp",
+            "src/solvers/rack_neighbor/solver.cpp",
+        ]
         # The reference cache reader predates the driver, so take it from the release checkout.
-        manifest = json.loads(git("show", f"{BASELINE}:bench/results/selective-anagram/timing/manifest.json"))
-        sources = [arg for arg in manifest["builds"]["B"]["command"] if arg.startswith("src/")]
         source = subprocess.check_output(["git", "show", f"{BASELINE}:{driver}"], cwd=ROOT)
         driver = f"{name}.cpp"
         (target / driver).write_bytes(source)
