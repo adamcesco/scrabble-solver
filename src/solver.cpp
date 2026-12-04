@@ -171,12 +171,14 @@ void PreparedPosition::refresh_checks(Direction direction, uint8_t row, uint16_t
 DirectionalCounts apply_move_and_count(PreparedPosition &position, const std::vector<PlacedTile> &move, SortedRack rack)
 {
     uint16_t placed[2][BOARD_SIZE]{};
+    uint16_t touched_rows[2]{};
     for (const auto &tile : move) {
         auto place = [&](size_t view, uint8_t row, uint8_t col) {
             auto &tiles = position.views[view].tiles[row];
             tiles.tiles |= RowTiles(tile.letter) << row_tile_shift_at_col(col);
             tiles.occupiedMask |= bit_at_u16(col);
             placed[view][row] |= bit_at_u16(col);
+            touched_rows[view] |= bit_at_u16(row);
         };
         place(0, tile.row, tile.col);
         place(1, tile.col, tile.row);
@@ -184,7 +186,11 @@ DirectionalCounts apply_move_and_count(PreparedPosition &position, const std::ve
     for (Direction direction : {Direction::across, Direction::down}) {
         const size_t index = static_cast<size_t>(direction);
         auto &view = position.views[index];
-        for (uint8_t row = 0; row < BOARD_SIZE; ++row) {
+        const uint16_t touched = touched_rows[index];
+        // Only a touched row or an immediate neighbor can need new windows.
+        uint16_t rows = (touched | (touched >> 1) | (touched << 1)) & low_bit_mask_u16(BOARD_SIZE);
+        for (; rows; rows &= rows - 1u) {
+            const uint8_t row = __builtin_ctz(rows);
             const uint16_t added = placed[index][row];
             if (added || row_neighbor_mask(view.tiles, row) != view.rows[row].neighbor_columns) {
                 position.rebuild_windows(direction, row);
