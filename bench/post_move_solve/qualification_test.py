@@ -82,23 +82,21 @@ class QualificationTest(unittest.TestCase):
     def test_join_and_board_edges_refresh_each_in_bounds_end_once(self):
         (self.directory / "words").write_text("AS\nAT\nATLAS\nART\nNET\nTEN\nCA\nCAT\n"
                                                "COUNTEREXAMPLE\nCOUNTEREXAMPLES\n")
-        for old, new, col, letter in [
-            (".......AT.AS...", ".......ATLAS...", 9, "L"),
-            (".AT............", "CAT............", 0, "C"),
-            ("............CA.", "............CAT", 14, "T"),
-            ("COUNTEREXAMPLE.", "COUNTEREXAMPLES", 14, "S"),
+        for old, new, col, rows_below in [
+            (".......AT.AS...", ".......ATLAS...", 9, ["........E.R....", "........NET...."]),
+            (".AT............", "CAT............", 0, []),
+            ("............CA.", "............CAT", 14, []),
+            ("COUNTEREXAMPLE.", "COUNTEREXAMPLES", 14, []),
         ]:
             for down in (False, True):
                 with self.subTest(before=old, down=down):
                     for path, word in [("before.csv", old), ("after.csv", new)]:
                         board = ["." * 15] * 15
-                        board[7] = word
-                        if letter == "L":
-                            board[8:10] = ["........E.R....", "........NET...."]
+                        board[7:8 + len(rows_below)] = [word, *rows_below]
                         if down:
                             board = ["".join(column) for column in zip(*board)]
                         write_board_csv(self.directory / path, board)
-                    move = (col, 7, letter) if down else (7, col, letter)
+                    move = (col, 7, new[col]) if down else (7, col, new[col])
                     self.case.update(move=[move], rack="", across=0, down=0)
                     result = self.qualify()
                     self.assertEqual(result.returncode, 0, result.stderr)
