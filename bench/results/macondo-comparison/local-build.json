@@ -1,0 +1,24 @@
+{
+  "revision": "08458933507306270eca94221421c65418b1b023",
+  "command": [
+    "clang++",
+    "-std=c++17",
+    "-O2",
+    "-march=x86-64",
+    "-Iinclude",
+    "-Isrc",
+    "-Ibench/measurement_support",
+    "bench/selective_anagram/timing.cpp",
+    "src/board.cpp",
+    "src/perpendicular_checks.cpp",
+    "src/rack_subsets.cpp",
+    "src/solver.cpp",
+    "src/utils.cpp",
+    "src/word_pattern_table.cpp",
+    "src/word_table.cpp",
+    "-o",
+    "worker"
+  ],
+  "driver_sha256": "1821580effb66b8597dde8b1275093da7676f3a546fe0d869f7221e8203d6a21",
+  "binary_sha256": "ecfd56e6cd73ca6cc4e9a52611be0c4184539ed679a9213b06b6cbe0752c2578"
+}
